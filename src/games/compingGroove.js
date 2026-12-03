@@ -5,6 +5,7 @@ import {
   evaluateChordMatch,
   generateProgressionMelodies,
   getProgressionById,
+  getRandomProgression,
   getScalePitchClasses,
   resolveProgression,
 } from '../data/chords.js';
@@ -149,6 +150,7 @@ export const compingGrooveGame = {
           </div>
 
           <div class="hud-group hud-popover-anchor">
+            <button type="button" class="hud-chip hud-chip-btn js-rand-prog" title="ランダムに別のコード進行へ切替">🎲 別の進行</button>
             <button type="button" class="hud-chip hud-chip-btn js-play-toggle">▶ スタート</button>
             <button type="button" class="hud-chip hud-chip-btn js-opt-toggle" aria-expanded="false">
               🎛️ <span class="js-role-chip">🎹 伴奏</span> ▾
@@ -520,6 +522,18 @@ export const compingGrooveGame = {
         rebuildProgression();
         closePopover();
       });
+    });
+
+    const randProgBtn = ctx.container.querySelector('.js-rand-prog');
+    randProgBtn?.addEventListener('click', () => {
+      ctx.audio.unlock();
+      const next = getRandomProgression(progId);
+      progId = next.id;
+      progBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.gprog === progId));
+      barIdx = 0;
+      stepHitDone.clear();
+      rebuildProgression();
+      ctx.audio.playSfx('sparkle');
     });
 
     drumBtns.forEach((btn) => {

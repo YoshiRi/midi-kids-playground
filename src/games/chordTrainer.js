@@ -9,6 +9,7 @@ import {
   buildTensionChallenge,
   getKeyById,
   getProgressionById,
+  getRandomProgression,
   resolveProgression,
 } from '../data/chords.js';
 
@@ -180,6 +181,7 @@ export const chordTrainerGame = {
             <button type="button" class="action-btn js-play-chord">🔊 和音を聴く</button>
             <button type="button" class="action-btn action-btn-sub js-play-arp">🎹 分散で聴く</button>
             <button type="button" class="action-btn action-btn-sub js-play-ref is-hidden">🎯 基準(I)→問題</button>
+            <button type="button" class="action-btn action-btn-sub js-rand-prog">🎲 別の進行</button>
             <button type="button" class="action-btn action-btn-sub js-next-btn">⏭️ つぎ</button>
           </div>
         </div>
@@ -212,6 +214,7 @@ export const chordTrainerGame = {
     const playChordBtn = ctx.container.querySelector('.js-play-chord');
     const playArpBtn = ctx.container.querySelector('.js-play-arp');
     const playRefBtn = ctx.container.querySelector('.js-play-ref');
+    const randProgBtn = ctx.container.querySelector('.js-rand-prog');
     const nextBtn = ctx.container.querySelector('.js-next-btn');
 
     const closePopover = () => {
@@ -579,12 +582,15 @@ export const chordTrainerGame = {
 
     const updateModeUI = () => {
       const m = TRAIN_MODES.find((x) => x.id === mode) || TRAIN_MODES[0];
-      optSummary.textContent = `${m.icon} ${m.label}`;
+      optSummary.textContent = mode === 'progression'
+        ? getProgressionById(progId).shortTitle
+        : `${m.icon} ${m.label}`;
       keyBadgeEl.textContent = `Key: ${keyId}`;
       progSection.classList.toggle('is-hidden', mode !== 'progression');
       tensionSection.classList.toggle('is-hidden', mode !== 'ear-tension');
       qualitySection.classList.toggle('is-hidden', mode !== 'ear-quality');
       playRefBtn.classList.toggle('is-hidden', mode !== 'ear-degree');
+      randProgBtn.classList.toggle('is-hidden', mode !== 'progression');
 
       collector.resetOnWrong = mode === 'ear-quality' || mode === 'ear-degree';
 
@@ -601,6 +607,16 @@ export const chordTrainerGame = {
       renderChoices();
       pickNextQuestion({ autoPlay: false });
     };
+
+    randProgBtn.addEventListener('click', () => {
+      ctx.audio.unlock();
+      const next = getRandomProgression(progId);
+      progId = next.id;
+      progBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.prog === progId));
+      updateModeUI();
+      showFeedback(`🎲 ${next.title}`, 'good');
+      ctx.audio.playSfx('sparkle');
+    });
 
     modeBtns.forEach((btn) => {
       btn.addEventListener('click', () => {

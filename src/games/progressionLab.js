@@ -4,6 +4,7 @@ import {
   KEYS,
   PROGRESSIONS,
   getProgressionById,
+  getRandomProgression,
   resolveProgression,
 } from '../data/chords.js';
 
@@ -132,8 +133,9 @@ export const progressionLabGame = {
 
           <div class="quest-actions">
             <button type="button" class="action-btn js-play-btn">▶ 進行を聴く</button>
-            <button type="button" class="action-btn action-btn-sub js-prev-prog">◀ まえの進行</button>
-            <button type="button" class="action-btn action-btn-sub js-next-prog">つぎの進行 ▶</button>
+            <button type="button" class="action-btn action-btn-sub js-rand-prog">🎲 ランダム</button>
+            <button type="button" class="action-btn action-btn-sub js-prev-prog">◀ まえ</button>
+            <button type="button" class="action-btn action-btn-sub js-next-prog">つぎ ▶</button>
           </div>
         </div>
       </div>
@@ -159,6 +161,7 @@ export const progressionLabGame = {
     const quizChoicesEl = ctx.container.querySelector('.js-quiz-choices');
     const feedbackEl = ctx.container.querySelector('.js-feedback');
     const playBtn = ctx.container.querySelector('.js-play-btn');
+    const randProgBtn = ctx.container.querySelector('.js-rand-prog');
     const prevProgBtn = ctx.container.querySelector('.js-prev-prog');
     const nextProgBtn = ctx.container.querySelector('.js-next-prog');
 
@@ -314,8 +317,9 @@ export const progressionLabGame = {
 
       quizChoicesEl.classList.add('is-hidden');
       quizChoicesEl.innerHTML = '';
+      randProgBtn.classList.remove('is-hidden');
       prevProgBtn.classList.remove('is-hidden');
-      nextProgBtn.textContent = 'つぎの進行 ▶';
+      nextProgBtn.textContent = 'つぎ ▶';
       playBtn.textContent = '▶ 進行を聴く';
 
       ctx.setHintKeys(chords[selectedStepIdx].voicing, { ignoreOctave: true });
@@ -420,12 +424,24 @@ export const progressionLabGame = {
         });
       });
 
+      randProgBtn.classList.add('is-hidden');
       prevProgBtn.classList.add('is-hidden');
       nextProgBtn.textContent = '⏭️ つぎの問題';
       playBtn.textContent = isPlayingLoop ? '⏹ すとっぷ' : '🔊 もういちど聴く';
       ctx.setHintKeys([]);
       highlightPlayingBlock();
     };
+
+    randProgBtn.addEventListener('click', () => {
+      if (mode !== 'learn') return;
+      stopPlayback();
+      const next = getRandomProgression(progId);
+      progId = next.id;
+      progBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.lprog === progId));
+      selectedStepIdx = 0;
+      renderLearnView();
+      ctx.audio.playSfx('sparkle');
+    });
 
     const syncMode = () => {
       stopPlayback();

@@ -21,6 +21,7 @@ import {
   buildChord,
   buildTensionChallenge,
   detectChord,
+  getRandomProgression,
   resolveProgression,
   evaluateChordMatch,
   getScalePitchClasses,
@@ -169,8 +170,12 @@ test('chords.js: コード生成・移調・転回形判定・全進行の整合
   assert.equal(buildChord(7, '9sus4').symbol, 'G9sus4');
   assert.equal(buildChord(5, 'maj7s11').symbol, 'Fmaj7(#11)');
 
-  // 上級進行を含む全14進行 × 全キーでエラーなく展開でき、ガイドメロディ生成も整合すること
-  assert.ok(PROGRESSIONS.length >= 14);
+  // 上級進行を含む全24進行 × 全キーでエラーなく展開でき、ガイドメロディ生成も整合すること
+  assert.ok(PROGRESSIONS.length >= 24);
+  const randNext = getRandomProgression(PROGRESSIONS[0].id);
+  assert.notEqual(randNext.id, PROGRESSIONS[0].id);
+  const randAdv = getRandomProgression('', { level: 'advanced' });
+  assert.equal(randAdv.level, 'advanced');
   for (const p of PROGRESSIONS) {
     for (const k of KEYS) {
       const resolved = resolveProgression(p.id, k.id);

@@ -52,6 +52,7 @@ export const CHORD_QUALITIES = {
   '9sus4': { id: '9sus4',   suffix: '9sus4',     label: 'ナインサス4 (9sus4)',     shortLabel: '9sus4',     intervals: [0, 5, 10, 14],     optionalIntervals: [7],     advanced: true },
   m7b5:    { id: 'm7b5',    suffix: 'm7(b5)',    label: 'ハーフディミニッシュ',     shortLabel: 'm7(b5)',    intervals: [0, 3, 6, 10],      optionalIntervals: [],      advanced: true },
   dim7:    { id: 'dim7',    suffix: 'dim7',      label: 'ディミニッシュ7 (dim7)',  shortLabel: 'dim7',      intervals: [0, 3, 6, 9],       optionalIntervals: [],      advanced: true },
+  mmaj7:   { id: 'mmaj7',   suffix: 'm(maj7)',   label: 'マイナーメジャー7',       shortLabel: 'm(maj7)',   intervals: [0, 3, 7, 11],      optionalIntervals: [],      advanced: true },
   maj7s11: { id: 'maj7s11', suffix: 'maj7(#11)', label: 'リディアン (maj7#11)',    shortLabel: 'maj7(#11)', intervals: [0, 4, 11, 18],     optionalIntervals: [7, 14], advanced: true },
   '7b9':   { id: '7b9',     suffix: '7(b9)',     label: 'フラット9 (7b9)',         shortLabel: '7(b9)',     intervals: [0, 4, 10, 13],     optionalIntervals: [7],     advanced: true },
   '7s9':   { id: '7s9',     suffix: '7(#9)',     label: 'シャープ9 (7#9)',         shortLabel: '7(#9)',     intervals: [0, 4, 10, 15],     optionalIntervals: [7],     advanced: true },
@@ -408,8 +409,83 @@ export const PROGRESSIONS = [
       { offset: 7, quality: 'maj', degree: 'V',   fn: 'D' },
     ],
   },
+  {
+    id: 'mario-cadence',
+    level: 'basic',
+    title: '🍄 マリオ進行 (bVI - bVII - I - I)',
+    shortTitle: 'マリオ進行 (b6-b7-1)',
+    subtitle: 'ゲーム音楽・アニソンの圧倒的ヒーロー＆勝利感',
+    mood: '英雄的・勝利・ゲーム音楽',
+    theory: '同主短調から借りたbVI→bVIIが全音ずつ駆け上がってIに着地！ファンファーレやラスサビで無敵の爽快感。',
+    steps: [
+      { offset: 8,  quality: 'maj', degree: 'bVI',  fn: 'SDm' },
+      { offset: 10, quality: 'maj', degree: 'bVII', fn: 'SDm' },
+      { offset: 0,  quality: 'maj', degree: 'I',    fn: 'T' },
+      { offset: 0,  quality: 'maj', degree: 'I',    fn: 'T' },
+    ],
+  },
+  {
+    id: 'rock-mixolydian',
+    level: 'basic',
+    title: '⚡ ロックドライブ (I - bVII - IV - I)',
+    shortTitle: 'ロック定番 (1-b7-4-1)',
+    subtitle: 'ビートルズ〜クラシックロックの爽快ループ',
+    mood: '爽快・ドライブ感・ロック',
+    theory: 'ミクソリディアン旋法由来のbVIIがロックらしい男前なグルーヴを生む！ギターでもピアノでも映える鉄板進行。',
+    steps: [
+      { offset: 0,  quality: 'maj', degree: 'I',    fn: 'T' },
+      { offset: 10, quality: 'maj', degree: 'bVII', fn: 'SDm' },
+      { offset: 5,  quality: 'maj', degree: 'IV',   fn: 'SD' },
+      { offset: 0,  quality: 'maj', degree: 'I',    fn: 'T' },
+    ],
+  },
+  {
+    id: 'jrock-secd',
+    level: 'basic',
+    title: '🌸 切ないJ-ROCK (I - III7 - vi - IV)',
+    shortTitle: '切ないJ-ROCK (1-37-6-4)',
+    subtitle: 'III7の強い引き寄せで胸を揺さぶる邦ロック鉄板',
+    mood: 'エモ爆発・疾走感・邦ロック',
+    theory: 'ダイアトニックのiiiをセカンダリードミナントIII7に変えるだけで一気に切なさと推進力が爆発する定番技。',
+    steps: [
+      { offset: 0, quality: 'maj', degree: 'I',    fn: 'T' },
+      { offset: 4, quality: '7',   degree: 'III7', fn: 'SecD' },
+      { offset: 9, quality: 'min', degree: 'vi',   fn: 'T' },
+      { offset: 5, quality: 'maj', degree: 'IV',   fn: 'SD' },
+    ],
+  },
+  {
+    id: 'ballad-sdm',
+    level: 'basic',
+    title: '🌇 泣きのバラード (I - V - IV - iv)',
+    shortTitle: '泣きのバラード (1-5-4-4m)',
+    subtitle: '最後にivでキュッと切なく締める名曲バラード',
+    mood: '切ない・夕暮れ・バラード',
+    theory: 'I→V→IVと王道に進んだあと最後にivへ落とすことで、次の頭Iへ戻る瞬間にたまらない余韻が生まれます。',
+    steps: [
+      { offset: 0, quality: 'maj', degree: 'I',  fn: 'T' },
+      { offset: 7, quality: 'maj', degree: 'V',  fn: 'D' },
+      { offset: 5, quality: 'maj', degree: 'IV', fn: 'SD' },
+      { offset: 5, quality: 'min', degree: 'iv', fn: 'SDm' },
+    ],
+  },
+  {
+    id: 'blues-groove',
+    level: 'basic',
+    title: '🕶️ ブルース＆ファンク (I7 - IV7 - I7 - V7)',
+    shortTitle: 'ブルース4小節 (17-47-17-57)',
+    subtitle: '全部セブンスでグルーヴするブルース基礎',
+    mood: 'ファンキー・土臭い・ノリノリ',
+    theory: '全てのコードに短7度(b7)を乗せるブルースの基本。ペンタトニックのアドリブ練習の土台としても最強。',
+    steps: [
+      { offset: 0, quality: '7', degree: 'I7',  fn: 'T' },
+      { offset: 5, quality: '7', degree: 'IV7', fn: 'SD' },
+      { offset: 0, quality: '7', degree: 'I7',  fn: 'T' },
+      { offset: 7, quality: '7', degree: 'V7',  fn: 'D' },
+    ],
+  },
 
-  // === 上級テンション・フュージョン／ジャズ進行 (advanced: 宝島・シティポップ・教本上級) ===
+  // === 上級テンション・フュージョン／ジャズ進行 (advanced: 宝島・シティポップ・ボサノバ・ネオソウル・教本上級) ===
   {
     id: 'fusion-takarajima',
     level: 'advanced',
@@ -504,6 +580,85 @@ export const PROGRESSIONS = [
       { offset: 0, quality: '69',      degree: 'I6/9',        fn: 'T' },
     ],
   },
+  {
+    id: 'bossa-ipanema',
+    level: 'advanced',
+    title: '🌴 ボサノバ・裏コード (Imaj9 - II9 - iim9 - bII7b13)',
+    shortTitle: 'ボサノバ裏コード (1M9-29-2m9-b27)',
+    subtitle: 'イパネマ風！裏コード(bII7)で半音滑り降りる名進行',
+    mood: '南国・リラックス・ボサノバ',
+    theory: 'V7の代理である裏コード(bII7)を使うとベースが「レ→レ♭→ド」と半音下降し、極上に滑らかなボサノバ感が出ます。',
+    steps: [
+      { offset: 0, quality: 'maj9', degree: 'Imaj9',     fn: 'T' },
+      { offset: 2, quality: '9',    degree: 'II9',       fn: 'SecD' },
+      { offset: 2, quality: 'm9',   degree: 'iim9',      fn: 'SD' },
+      { offset: 1, quality: '7b13', degree: 'bII7(b13)', fn: 'D' },
+    ],
+  },
+  {
+    id: 'neosoul-backdoor',
+    level: 'advanced',
+    title: '🌃 ネオソウル・バックドア (IVmaj9 - bVII9 - iiim9 - VI7#9)',
+    shortTitle: 'ネオソウル (バックドア bVII9)',
+    subtitle: '浮遊感たっぷりの現代R&B・シティポップ裏口解決',
+    mood: 'メロウ・R&B・浮遊感',
+    theory: 'bVII9（バックドアドミナント）を経由すると、普通のV7とは違う甘く浮遊感のある現代ネオソウル／R&Bの響きになります。',
+    steps: [
+      { offset: 5,  quality: 'maj9', degree: 'IVmaj9',  fn: 'SD' },
+      { offset: 10, quality: '9',    degree: 'bVII9',   fn: 'SDm' },
+      { offset: 4,  quality: 'm9',   degree: 'iiim9',   fn: 'T' },
+      { offset: 9,  quality: '7s9',  degree: 'VI7(#9)', fn: 'SecD' },
+    ],
+  },
+  {
+    id: 'autumn-leaves',
+    level: 'advanced',
+    title: '🍂 枯葉進行8小節 (iim9 - V13 - Imaj9 - IVmaj7#11 - viim7b5 - III7b9 - vim9 - VI7b13)',
+    shortTitle: '枯葉進行 (ジャズ8小節王道)',
+    subtitle: 'メジャー＆マイナー2-5-1が繋がるジャズ最大の教科書',
+    mood: '王道ジャズ・枯葉・4度進行',
+    theory: '前半でメジャー2-5-1→IV(#11)、後半でマイナー2-5-1(viim7b5→III7b9→vim9)へ繋がる、ジャズ必須の8小節4度進行。',
+    steps: [
+      { offset: 2,  quality: 'm9',      degree: 'iim9',        fn: 'SD' },
+      { offset: 7,  quality: '13',      degree: 'V13',         fn: 'D' },
+      { offset: 0,  quality: 'maj9',    degree: 'Imaj9',       fn: 'T' },
+      { offset: 5,  quality: 'maj7s11', degree: 'IVmaj7(#11)', fn: 'SD' },
+      { offset: 11, quality: 'm7b5',    degree: 'viim7(b5)',   fn: 'SDm' },
+      { offset: 4,  quality: '7b9',     degree: 'III7(b9)',    fn: 'SecD' },
+      { offset: 9,  quality: 'm9',      degree: 'vim9',        fn: 'T' },
+      { offset: 9,  quality: '7b13',    degree: 'VI7(b13)',    fn: 'SecD' },
+    ],
+  },
+  {
+    id: 'minor-cliche',
+    level: 'advanced',
+    title: '🎬 マイナークリシェ (im - im(maj7) - im7 - IV9)',
+    shortTitle: 'マイナークリシェ (半音下降ライン)',
+    subtitle: '内声が半音ずつ降りていく映画的＆おしゃれ定番',
+    mood: 'ミステリアス・映画的・色気',
+    theory: 'ルートは変えず内声だけが「ド→シ→シ♭→ラ(IV9)」と半音下降するクリシェ技法。イントロやAメロで抜群の雰囲気。',
+    steps: [
+      { offset: 0, quality: 'min',   degree: 'im',        fn: 'T' },
+      { offset: 0, quality: 'mmaj7', degree: 'im(maj7)',  fn: 'Pass' },
+      { offset: 0, quality: 'm7',    degree: 'im7',       fn: 'T' },
+      { offset: 5, quality: '9',     degree: 'IV9',       fn: 'SD' },
+    ],
+  },
+  {
+    id: 'coltrane-step',
+    level: 'advanced',
+    title: '🚀 転調ステップ (Imaj9 - bIII7 - bVImaj9 - V13b9)',
+    shortTitle: '転調ステップ (長3度ジャンプ)',
+    subtitle: '長3度先へワープする刺激的フュージョン＆ジャズ進行',
+    mood: '浮遊ワープ・未来的・刺激的',
+    theory: 'Imaj9から突然bVImaj9へ長3度転調し、V13(b9)で鮮やかに元のキーへ戻すコルトレーン／現代フュージョン流の転調技。',
+    steps: [
+      { offset: 0, quality: 'maj9', degree: 'Imaj9',   fn: 'T' },
+      { offset: 3, quality: '7',    degree: 'bIII7',   fn: 'SecD' },
+      { offset: 8, quality: 'maj9', degree: 'bVImaj9', fn: 'SDm' },
+      { offset: 7, quality: '13b9', degree: 'V13(b9)', fn: 'D' },
+    ],
+  },
 ];
 
 /**
@@ -524,6 +679,19 @@ export function getKeyById(keyId) {
 
 export function getProgressionById(progId) {
   return PROGRESSIONS.find((p) => p.id === progId) || PROGRESSIONS[0];
+}
+
+/**
+ * 現在の進行とは異なるランダムなコード進行を返す
+ * @param {string} excludeId
+ * @param {{ level?: 'all' | 'basic' | 'advanced' }} opts
+ */
+export function getRandomProgression(excludeId = '', { level = 'all' } = {}) {
+  let pool = level === 'all' ? PROGRESSIONS : PROGRESSIONS.filter((p) => p.level === level);
+  if (pool.length === 0) pool = PROGRESSIONS;
+  const filtered = pool.filter((p) => p.id !== excludeId);
+  const candidates = filtered.length > 0 ? filtered : pool;
+  return candidates[Math.floor(Math.random() * candidates.length)];
 }
 
 /**
