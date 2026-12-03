@@ -1,27 +1,66 @@
 import { PITCH_CLASSES } from '../core/notes.js';
 
 /**
- * 大人向け学習（コード練習・進行パターン学習・テンション耳コピ・伴奏リズム）共通の理論＆進行データ
+ * 大人向け学習（コード練習・進行パターン学習・テンション耳コピ・伴奏リズム・リアルタイム解析）共通の理論＆進行データ
  */
 
+const INTERVAL_DEGREE_LABELS = {
+  0: 'R',
+  1: 'b9',
+  2: '9',
+  3: 'm3',
+  4: '3',
+  5: '4',
+  6: 'b5',
+  7: '5',
+  8: '#5',
+  9: '6',
+  10: 'b7',
+  11: 'M7',
+  13: 'b9',
+  14: '9',
+  15: '#9',
+  17: '11',
+  18: '#11',
+  20: 'b13',
+  21: '13',
+};
+
+/**
+ * コードクオリティ定義
+ * - intervals: 実用的なガイドボイシング（テンションコードはピアノ教本定番の5度省略4音ボイシング中心）
+ * - optionalIntervals: 追加で押しても正解扱いになる構成音（例: 5度=7, 9度=14）
+ * - advanced: 上級テンション・フュージョン／ジャズ向けフラグ
+ */
 export const CHORD_QUALITIES = {
-  maj:  { id: 'maj',  suffix: '',     label: 'メジャー (Major)',  shortLabel: 'Major', intervals: [0, 4, 7] },
-  min:  { id: 'min',  suffix: 'm',    label: 'マイナー (Minor)',  shortLabel: 'Minor', intervals: [0, 3, 7] },
-  '7':  { id: '7',    suffix: '7',    label: 'セブンス (7)',      shortLabel: '7th',   intervals: [0, 4, 7, 10] },
-  maj7: { id: 'maj7', suffix: 'maj7', label: 'メジャー7 (maj7)',  shortLabel: 'maj7',  intervals: [0, 4, 7, 11] },
-  m7:   { id: 'm7',   suffix: 'm7',   label: 'マイナー7 (m7)',    shortLabel: 'm7',    intervals: [0, 3, 7, 10] },
-  sus4: { id: 'sus4', suffix: 'sus4', label: 'サスフォー (sus4)', shortLabel: 'sus4',  intervals: [0, 5, 7] },
-  add9: { id: 'add9', suffix: 'add9', label: 'アドナインス (add9)', shortLabel: 'add9', intervals: [0, 4, 7, 14] },
-  maj9: { id: 'maj9', suffix: 'maj9', label: 'メジャー9 (maj9)',  shortLabel: 'maj9',  intervals: [0, 4, 7, 11, 14] },
-  '9':  { id: '9',    suffix: '9',    label: 'ナインス (9)',      shortLabel: '9th',   intervals: [0, 4, 7, 10, 14] },
-  m9:   { id: 'm9',   suffix: 'm9',   label: 'マイナー9 (m9)',    shortLabel: 'm9',    intervals: [0, 3, 7, 10, 14] },
-  '13': { id: '13',   suffix: '13',   label: 'サーティーンス (13)', shortLabel: '13th', intervals: [0, 4, 7, 10, 21] },
+  // 基本コード
+  maj:     { id: 'maj',     suffix: '',          label: 'メジャー (Major)',        shortLabel: 'Major',     intervals: [0, 4, 7],          optionalIntervals: [],      advanced: false },
+  min:     { id: 'min',     suffix: 'm',         label: 'マイナー (Minor)',        shortLabel: 'Minor',     intervals: [0, 3, 7],          optionalIntervals: [],      advanced: false },
+  '7':     { id: '7',       suffix: '7',         label: 'セブンス (7)',            shortLabel: '7th',       intervals: [0, 4, 7, 10],      optionalIntervals: [],      advanced: false },
+  maj7:    { id: 'maj7',    suffix: 'maj7',      label: 'メジャー7 (maj7)',        shortLabel: 'maj7',      intervals: [0, 4, 7, 11],      optionalIntervals: [],      advanced: false },
+  m7:      { id: 'm7',      suffix: 'm7',        label: 'マイナー7 (m7)',          shortLabel: 'm7',        intervals: [0, 3, 7, 10],      optionalIntervals: [],      advanced: false },
+  sus4:    { id: 'sus4',    suffix: 'sus4',      label: 'サスフォー (sus4)',       shortLabel: 'sus4',      intervals: [0, 5, 7],          optionalIntervals: [],      advanced: false },
+  add9:    { id: 'add9',    suffix: 'add9',      label: 'アドナインス (add9)',     shortLabel: 'add9',      intervals: [0, 4, 7, 14],      optionalIntervals: [],      advanced: false },
+
+  // 上級テンション・フュージョン／ジャズ定番（宝島・シティポップ・教本上級対応）
+  maj9:    { id: 'maj9',    suffix: 'maj9',      label: 'メジャー9 (maj9)',        shortLabel: 'maj9',      intervals: [0, 4, 11, 14],     optionalIntervals: [7],     advanced: true },
+  '9':     { id: '9',       suffix: '9',         label: 'ナインス (9)',            shortLabel: '9th',       intervals: [0, 4, 10, 14],     optionalIntervals: [7],     advanced: true },
+  m9:      { id: 'm9',      suffix: 'm9',        label: 'マイナー9 (m9)',          shortLabel: 'm9',        intervals: [0, 3, 10, 14],     optionalIntervals: [7],     advanced: true },
+  m11:     { id: 'm11',     suffix: 'm11',       label: 'マイナー11 (m11)',        shortLabel: 'm11',       intervals: [0, 3, 10, 17],     optionalIntervals: [7, 14], advanced: true },
+  '13':    { id: '13',      suffix: '13',        label: 'サーティーンス (13)',     shortLabel: '13th',      intervals: [0, 4, 10, 21],     optionalIntervals: [7, 14], advanced: true },
+  '69':    { id: '69',      suffix: '6/9',       label: 'シックスナイン (6/9)',    shortLabel: '6/9',       intervals: [0, 4, 9, 14],      optionalIntervals: [7],     advanced: true },
+  '9sus4': { id: '9sus4',   suffix: '9sus4',     label: 'ナインサス4 (9sus4)',     shortLabel: '9sus4',     intervals: [0, 5, 10, 14],     optionalIntervals: [7],     advanced: true },
+  m7b5:    { id: 'm7b5',    suffix: 'm7(b5)',    label: 'ハーフディミニッシュ',     shortLabel: 'm7(b5)',    intervals: [0, 3, 6, 10],      optionalIntervals: [],      advanced: true },
+  dim7:    { id: 'dim7',    suffix: 'dim7',      label: 'ディミニッシュ7 (dim7)',  shortLabel: 'dim7',      intervals: [0, 3, 6, 9],       optionalIntervals: [],      advanced: true },
+  maj7s11: { id: 'maj7s11', suffix: 'maj7(#11)', label: 'リディアン (maj7#11)',    shortLabel: 'maj7(#11)', intervals: [0, 4, 11, 18],     optionalIntervals: [7, 14], advanced: true },
+  '7b9':   { id: '7b9',     suffix: '7(b9)',     label: 'フラット9 (7b9)',         shortLabel: '7(b9)',     intervals: [0, 4, 10, 13],     optionalIntervals: [7],     advanced: true },
+  '7s9':   { id: '7s9',     suffix: '7(#9)',     label: 'シャープ9 (7#9)',         shortLabel: '7(#9)',     intervals: [0, 4, 10, 15],     optionalIntervals: [7],     advanced: true },
+  '7b13':  { id: '7b13',    suffix: '7(b13)',    label: 'フラット13 (7b13)',       shortLabel: '7(b13)',    intervals: [0, 4, 10, 20],     optionalIntervals: [7],     advanced: true },
+  '13b9':  { id: '13b9',    suffix: '13(b9)',    label: 'サーティーンb9 (13b9)',   shortLabel: '13(b9)',    intervals: [0, 4, 10, 13, 21], optionalIntervals: [7],     advanced: true },
 };
 
 /**
  * 7th / 9th / 11th / 13th などのテンション音（カラー音）定義
- * basic=true: 基本5種（まずはここから）
- * basic=false: ジャズ・オルタード拡張4種
  */
 export const TENSION_DEGREES = [
   {
@@ -141,11 +180,12 @@ export const ALL_12_KEYS = [
 ];
 
 export const HARMONIC_FUNCTIONS = {
-  T:    { id: 'T',    label: 'T (安定)',       color: '#38c976' },
-  SD:   { id: 'SD',   label: 'SD (広がり)',    color: '#1982c4' },
-  D:    { id: 'D',    label: 'D (緊張→解決)',  color: '#ff595e' },
-  SDm:  { id: 'SDm',  label: 'SDm (切なさ)',   color: '#9b72ff' },
+  T:    { id: 'T',    label: 'T (安定)',        color: '#38c976' },
+  SD:   { id: 'SD',   label: 'SD (広がり)',     color: '#1982c4' },
+  D:    { id: 'D',    label: 'D (緊張→解決)',   color: '#ff595e' },
+  SDm:  { id: 'SDm',  label: 'SDm (切なさ)',    color: '#9b72ff' },
   SecD: { id: 'SecD', label: 'SecD (強い引き)', color: '#ff924c' },
+  Pass: { id: 'Pass', label: 'Pass (経過音)',   color: '#ffca3a' },
 };
 
 const NOTE_NAMES_FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -158,7 +198,7 @@ function formatRootName(pc, preferFlat = false) {
 
 /**
  * ルート(0..11) とクオリティIDからコード情報を構築
- * ボイシングは中央域（C4=60付近）に自然に収まるように配置
+ * - テンションコードは実用的な5度省略ボイシングを基本にしつつ、5度を含めて弾いても正解になるよう optionalPitchClasses を保持
  */
 export function buildChord(rootPc, qualityId = 'maj', { degree = '', fn = '', preferFlat = false, baseOctaveMidi = 60 } = {}) {
   const q = CHORD_QUALITIES[qualityId] || CHORD_QUALITIES.maj;
@@ -167,16 +207,24 @@ export function buildChord(rootPc, qualityId = 'maj', { degree = '', fn = '', pr
   const symbol = `${rootName}${q.suffix}`;
 
   const pitchClasses = [...new Set(q.intervals.map((iv) => (normalizedRoot + iv) % 12))];
+  const optionalPitchClasses = [...new Set((q.optionalIntervals || []).map((iv) => (normalizedRoot + iv) % 12))];
 
-  // ルートが G# 以上なら少し下に寄せると中央鍵盤で弾きやすい
-  const anchorRoot = normalizedRoot >= 8 ? baseOctaveMidi - 12 + normalizedRoot : baseOctaveMidi + normalizedRoot;
+  // 高テンション(13th等)を含む場合は少し低めから組むと鍵盤レンジに収まりやすい
+  const maxIv = Math.max(...q.intervals);
+  const baseMidi = maxIv >= 17 ? Math.min(baseOctaveMidi, 54) : baseOctaveMidi;
+  const anchorRoot = normalizedRoot >= 8 ? baseMidi - 12 + normalizedRoot : baseMidi + normalizedRoot;
   const voicing = q.intervals.map((iv) => anchorRoot + iv);
-  const noteLabels = pitchClasses.map((pc) => ({
-    pc,
-    nameEn: formatRootName(pc, preferFlat),
-    solfege: PITCH_CLASSES[pc].solfege,
-    color: PITCH_CLASSES[pc].color,
-  }));
+
+  const noteLabels = q.intervals.map((iv) => {
+    const pc = (normalizedRoot + iv) % 12;
+    return {
+      pc,
+      nameEn: formatRootName(pc, preferFlat),
+      solfege: PITCH_CLASSES[pc].solfege,
+      degreeLabel: INTERVAL_DEGREE_LABELS[iv] || INTERVAL_DEGREE_LABELS[iv % 12] || '',
+      color: PITCH_CLASSES[pc].color,
+    };
+  });
 
   return {
     rootPc: normalizedRoot,
@@ -185,28 +233,26 @@ export function buildChord(rootPc, qualityId = 'maj', { degree = '', fn = '', pr
     degree,
     fn,
     pitchClasses,
+    optionalPitchClasses,
     voicing,
     noteLabels,
     color: PITCH_CLASSES[normalizedRoot].color,
+    isAdvanced: Boolean(q.advanced),
   };
 }
 
 /**
  * 7th / 9th / 11th / 13th テンション音当てクイズ用の問題を構築
- * 土台コード(低〜中域)の上に、ターゲットのカラー音をトップノートとして配置する
  */
 export function buildTensionChallenge(rootPc, tensionId, { preferFlat = false } = {}) {
   const tension = TENSION_DEGREES.find((t) => t.id === tensionId) || TENSION_DEGREES[0];
   const normalizedRoot = ((rootPc % 12) + 12) % 12;
-  const baseAnchor = normalizedRoot >= 7 ? 48 + normalizedRoot : 54 + (normalizedRoot - 6);
-  // ルートを C3(48)〜B3(59) 付近に置くと、トップの 9th〜13th が D4〜A5 に気持ちよく収まる
   const safeBaseRoot = 48 + normalizedRoot;
   const baseChord = buildChord(normalizedRoot, tension.baseQuality, {
     preferFlat,
     baseOctaveMidi: 48,
   });
 
-  // 土台コードのボイシングは safeBaseRoot 基準に揃える
   const q = CHORD_QUALITIES[tension.baseQuality] || CHORD_QUALITIES.maj;
   const baseVoicing = q.intervals.map((iv) => safeBaseRoot + iv);
   const tensionMidi = safeBaseRoot + tension.semitones;
@@ -230,16 +276,17 @@ export function buildTensionChallenge(rootPc, tensionId, { preferFlat = false } 
     tensionColor: PITCH_CLASSES[tensionPc].color,
     fullVoicing: [...baseVoicing, tensionMidi],
     fullSymbol: `${rootName}${tension.symbolSuffix}`,
-    _unusedBaseAnchor: baseAnchor,
   };
 }
 
 /**
- * 定番コード進行（ディグリー＆和声機能＆学習解説付き）
+ * 定番コード進行（basic: 王道8種 / advanced: 宝島風フュージョン・ジャズ上級テンション6種）
  */
 export const PROGRESSIONS = [
+  // === 定番進行 (basic) ===
   {
     id: 'pop-royal',
+    level: 'basic',
     title: '🎸 王道ポップ (I - V - vi - IV)',
     shortTitle: '王道ポップ (1-5-6-4)',
     subtitle: '洋楽・J-POPの超定番4コード',
@@ -254,6 +301,7 @@ export const PROGRESSIONS = [
   },
   {
     id: 'jpop-4536',
+    level: 'basic',
     title: '✨ J-POP王道 (IV - V - iii - vi)',
     shortTitle: 'J-POP王道 (4-5-3-6)',
     subtitle: 'サビでよく使われるエモい進行',
@@ -268,6 +316,7 @@ export const PROGRESSIONS = [
   },
   {
     id: 'komuro',
+    level: 'basic',
     title: '🔥 小室進行 (vi - IV - V - I)',
     shortTitle: '小室進行 (6-4-5-1)',
     subtitle: 'マイナー始まりのドラマチック進行',
@@ -282,6 +331,7 @@ export const PROGRESSIONS = [
   },
   {
     id: 'marusa',
+    level: 'basic',
     title: '☕ 丸サ進行 (IVmaj7 - III7 - vim7 - Im7)',
     shortTitle: '丸サ進行 (4M7-37-6m7-1m7)',
     subtitle: 'おしゃれな都会的ネオソウル進行',
@@ -296,6 +346,7 @@ export const PROGRESSIONS = [
   },
   {
     id: 'jazz-251',
+    level: 'basic',
     title: '🎷 ジャズ 2-5-1 (iim7 - V7 - Imaj7 - vim7)',
     shortTitle: 'ジャズ 2-5-1 (2m7-57-1M7)',
     subtitle: 'ジャズ＆おしゃれポップス必須の循環',
@@ -310,6 +361,7 @@ export const PROGRESSIONS = [
   },
   {
     id: 'turnaround-1625',
+    level: 'basic',
     title: '🌙 循環進行 (Imaj7 - vim7 - iim7 - V7)',
     shortTitle: '循環進行 (1-6-2-5)',
     subtitle: 'シティポップ〜オールディーズの心地よいループ',
@@ -324,6 +376,7 @@ export const PROGRESSIONS = [
   },
   {
     id: 'sdm-44m15',
+    level: 'basic',
     title: '🌊 切ない転調感 (IV - ivm - I - V)',
     shortTitle: 'サブドミマイナー (4-4m-1-5)',
     subtitle: '映画的・グッと胸に刺さる切なさ',
@@ -338,6 +391,7 @@ export const PROGRESSIONS = [
   },
   {
     id: 'canon',
+    level: 'basic',
     title: '🎻 カノン進行 (I - V - vi - iii - IV - I - IV - V)',
     shortTitle: 'カノン進行 (8小節)',
     subtitle: '8小節の王道クラシック〜ポップス進行',
@@ -352,6 +406,102 @@ export const PROGRESSIONS = [
       { offset: 0, quality: 'maj', degree: 'I',   fn: 'T' },
       { offset: 5, quality: 'maj', degree: 'IV',  fn: 'SD' },
       { offset: 7, quality: 'maj', degree: 'V',   fn: 'D' },
+    ],
+  },
+
+  // === 上級テンション・フュージョン／ジャズ進行 (advanced: 宝島・シティポップ・教本上級) ===
+  {
+    id: 'fusion-takarajima',
+    level: 'advanced',
+    title: '🏝️ 宝島風フュージョン (Imaj9 - #Idim7 - iim9 - V13)',
+    shortTitle: '宝島風フュージョン (1M9-#1dim-2m9-513)',
+    subtitle: 'パッシングdim7と9th/13thで駆け上がる爽快進行',
+    mood: '爽快・フュージョン・華やか',
+    theory: 'Imaj9から半音上のパッシングディミニッシュ(#Idim7)を経由し、iim9→V13へ滑らかに駆け上がるフュージョン鉄板進行！',
+    steps: [
+      { offset: 0, quality: 'maj9', degree: 'Imaj9',  fn: 'T' },
+      { offset: 1, quality: 'dim7', degree: '#Idim7', fn: 'Pass' },
+      { offset: 2, quality: 'm9',   degree: 'iim9',   fn: 'SD' },
+      { offset: 7, quality: '13',   degree: 'V13',    fn: 'D' },
+    ],
+  },
+  {
+    id: 'fusion-climax8',
+    level: 'advanced',
+    title: '🎺 宝島風クライマックス8小節 (IVmaj9 - ivm9 - iiim9 - VI7b13 - iim11 - V9sus4 - V7b9 - Imaj9)',
+    shortTitle: 'フュージョン8小節 (9/11/13/b9)',
+    subtitle: 'サブドミm9・オルタード・9sus4の豪華テンション進行',
+    mood: '極上・吹奏楽ポップス・鳥肌',
+    theory: 'IVmaj9→ivm9の切なさからVI7(b13)で引き寄せ、iim11→V9sus4でタメてV7(b9)→Imaj9へ解決するフュージョン定番の極み！',
+    steps: [
+      { offset: 5, quality: 'maj9',  degree: 'IVmaj9',   fn: 'SD' },
+      { offset: 5, quality: 'm9',    degree: 'ivm9',     fn: 'SDm' },
+      { offset: 4, quality: 'm9',    degree: 'iiim9',    fn: 'T' },
+      { offset: 9, quality: '7b13',  degree: 'VI7(b13)', fn: 'SecD' },
+      { offset: 2, quality: 'm11',   degree: 'iim11',    fn: 'SD' },
+      { offset: 7, quality: '9sus4', degree: 'V9sus4',   fn: 'D' },
+      { offset: 7, quality: '7b9',   degree: 'V7(b9)',   fn: 'D' },
+      { offset: 0, quality: 'maj9',  degree: 'Imaj9',    fn: 'T' },
+    ],
+  },
+  {
+    id: 'citypop-tension',
+    level: 'advanced',
+    title: '🌆 都会派テンション王道 (IVmaj9 - V13 - iiim9 - vim9)',
+    shortTitle: '都会派テンション王道 (4M9-513-3m9-6m9)',
+    subtitle: 'J-POP王道4536を9th＆13thで極上おしゃれ化',
+    mood: 'シティポップ・洗練・キラキラ',
+    theory: 'いつものIV-V-iii-viに9thと13thを乗せるだけで一気に都会的フュージョン＆シティポップの響きに変身します。',
+    steps: [
+      { offset: 5, quality: 'maj9', degree: 'IVmaj9', fn: 'SD' },
+      { offset: 7, quality: '13',   degree: 'V13',    fn: 'D' },
+      { offset: 4, quality: 'm9',   degree: 'iiim9',  fn: 'T' },
+      { offset: 9, quality: 'm9',   degree: 'vim9',   fn: 'T' },
+    ],
+  },
+  {
+    id: 'jazz-altered-251',
+    level: 'advanced',
+    title: '🎷 上級ジャズ 2-5-1 (iim9 - V13b9 - Imaj9 - VI7b13)',
+    shortTitle: '上級ジャズ2-5-1 (オルタード)',
+    subtitle: '教本定番の13(b9)＆7(b13)テンション解決循環',
+    mood: '本格ジャズ・大人の色気',
+    theory: 'V7に13とb9を同時乗せ(13b9)してImaj9へ解決、VI7(b13)で再びiim9へ戻る、ジャズピアノ教本王道のテンション循環。',
+    steps: [
+      { offset: 2, quality: 'm9',   degree: 'iim9',     fn: 'SD' },
+      { offset: 7, quality: '13b9', degree: 'V13(b9)',  fn: 'D' },
+      { offset: 0, quality: 'maj9', degree: 'Imaj9',    fn: 'T' },
+      { offset: 9, quality: '7b13', degree: 'VI7(b13)', fn: 'SecD' },
+    ],
+  },
+  {
+    id: 'minor-251-tension',
+    level: 'advanced',
+    title: '🌌 マイナー 2-5-1 上級 (iim7b5 - V7b9 - im9 - IV13)',
+    shortTitle: 'マイナー2-5-1 (m7b5-7b9-m9)',
+    subtitle: 'ハーフディミニッシュ＆b9で魅せる哀愁ジャズ',
+    mood: '哀愁・シネマティック・深み',
+    theory: 'マイナーキー必須のm7(b5)→7(b9)→m9進行に、ドリアン系のIV13を添えたジャズ＆ボサノバの定番パターン。',
+    steps: [
+      { offset: 2, quality: 'm7b5', degree: 'iim7(b5)', fn: 'SDm' },
+      { offset: 7, quality: '7b9',  degree: 'V7(b9)',   fn: 'D' },
+      { offset: 0, quality: 'm9',   degree: 'im9',      fn: 'T' },
+      { offset: 5, quality: '13',   degree: 'IV13',     fn: 'SD' },
+    ],
+  },
+  {
+    id: 'lydian-69',
+    level: 'advanced',
+    title: '💎 リディアン＆6/9 (IVmaj7#11 - III7#9 - vim9 - I6/9)',
+    shortTitle: 'リディアン＆6/9 (#11・#9・6/9)',
+    subtitle: '#11の浮遊感・#9のスパイス・6/9の極上着地',
+    mood: '幻想的・プロ仕様・おしゃれ',
+    theory: '丸サ進行をさらに上級化！IVに#11、III7に#9、トニックに極上コード「6/9」を使ったフュージョン／ネオソウル流ボイシング。',
+    steps: [
+      { offset: 5, quality: 'maj7s11', degree: 'IVmaj7(#11)', fn: 'SD' },
+      { offset: 4, quality: '7s9',     degree: 'III7(#9)',    fn: 'SecD' },
+      { offset: 9, quality: 'm9',      degree: 'vim9',        fn: 'T' },
+      { offset: 0, quality: '69',      degree: 'I6/9',        fn: 'T' },
     ],
   },
 ];
@@ -396,17 +546,18 @@ export function resolveProgression(progId, keyId = 'C') {
 /**
  * 押されている MIDI ノート集合がターゲットコードを満たしているか判定
  * - 転回形（インバージョン）やオクターブ重複を許容
+ * - optionalPitchClasses（例: 5度）を追加で押しても extras 扱いにしない
  */
-export function evaluateChordMatch(pressedMidis, targetPitchClasses) {
+export function evaluateChordMatch(pressedMidis, targetPitchClasses, optionalPitchClasses = []) {
   const pressedPcs = new Set();
   for (const m of pressedMidis) {
     pressedPcs.add(((m % 12) + 12) % 12);
   }
-  const targetSet = new Set(targetPitchClasses);
+  const allowedSet = new Set([...targetPitchClasses, ...optionalPitchClasses]);
 
   const matched = targetPitchClasses.filter((pc) => pressedPcs.has(pc));
   const missing = targetPitchClasses.filter((pc) => !pressedPcs.has(pc));
-  const extras = [...pressedPcs].filter((pc) => !targetSet.has(pc));
+  const extras = [...pressedPcs].filter((pc) => !allowedSet.has(pc));
 
   return {
     isExact: missing.length === 0 && extras.length === 0,
@@ -419,8 +570,7 @@ export function evaluateChordMatch(pressedMidis, targetPitchClasses) {
 
 /**
  * 同時押し AND 階段（アルペジオ／1音ずつ順番弾き）の両方でコードを判定するコレクター
- * - 構成音を1音ずつ押して離しても、windowMs 以内なら積み上がって正解になる
- * - resetOnWrong=true のとき、構成外音を弾くと積み上げをリセットする（耳コピ総当たり防止）
+ * - optionalPitchClasses（5度など）は押してもリセット・エラーにならない
  */
 export class ChordInputCollector {
   constructor({ windowMs = 2600, resetOnWrong = false } = {}) {
@@ -443,39 +593,41 @@ export class ChordInputCollector {
     }
   }
 
-  noteOn(midi, targetPitchClasses, now = performance.now()) {
+  noteOn(midi, targetPitchClasses, now = performance.now(), optionalPitchClasses = []) {
     this._prune(now);
     this.pressedMidis.add(midi);
 
     const pc = ((midi % 12) + 12) % 12;
-    const targetSet = new Set(targetPitchClasses);
-    if (targetSet.has(pc)) {
-      this.recentPcTimestamps.set(pc, now);
+    const allowedSet = new Set([...targetPitchClasses, ...optionalPitchClasses]);
+    if (allowedSet.has(pc)) {
+      if (targetPitchClasses.includes(pc)) {
+        this.recentPcTimestamps.set(pc, now);
+      }
     } else if (this.resetOnWrong) {
       this.recentPcTimestamps.clear();
     }
 
-    return this.evaluate(targetPitchClasses, now);
+    return this.evaluate(targetPitchClasses, now, optionalPitchClasses);
   }
 
   noteOff(midi) {
     this.pressedMidis.delete(midi);
   }
 
-  evaluate(targetPitchClasses, now = performance.now()) {
+  evaluate(targetPitchClasses, now = performance.now(), optionalPitchClasses = []) {
     this._prune(now);
-    const simultaneous = evaluateChordMatch(this.pressedMidis, targetPitchClasses);
+    const simultaneous = evaluateChordMatch(this.pressedMidis, targetPitchClasses, optionalPitchClasses);
 
     const activePcs = new Set(this.recentPcTimestamps.keys());
     for (const m of this.pressedMidis) {
       activePcs.add(((m % 12) + 12) % 12);
     }
-    const targetSet = new Set(targetPitchClasses);
+    const allowedSet = new Set([...targetPitchClasses, ...optionalPitchClasses]);
     const matched = targetPitchClasses.filter((pc) => activePcs.has(pc));
     const missing = targetPitchClasses.filter((pc) => !activePcs.has(pc));
     const heldExtras = [...this.pressedMidis]
       .map((m) => ((m % 12) + 12) % 12)
-      .filter((pc) => !targetSet.has(pc));
+      .filter((pc) => !allowedSet.has(pc));
 
     const isComplete = simultaneous.isExact || (missing.length === 0 && heldExtras.length === 0);
 
@@ -582,35 +734,36 @@ const ROMAN_BY_SEMITONE = [
 ];
 
 const DETECT_TEMPLATES = [
-  { suffix: '',          required: [0, 4, 7],       optional: [],     priority: 100 },
-  { suffix: 'm',         required: [0, 3, 7],       optional: [],     priority: 100 },
-  { suffix: 'sus4',      required: [0, 5, 7],       optional: [],     priority: 92  },
-  { suffix: 'sus2',      required: [0, 2, 7],       optional: [],     priority: 88  },
-  { suffix: 'dim',       required: [0, 3, 6],       optional: [],     priority: 90  },
-  { suffix: 'aug',       required: [0, 4, 8],       optional: [],     priority: 88  },
-  { suffix: 'maj7',      required: [0, 4, 11],      optional: [7],    priority: 98  },
-  { suffix: '7',         required: [0, 4, 10],      optional: [7],    priority: 98  },
-  { suffix: 'm7',        required: [0, 3, 10],      optional: [7],    priority: 98  },
-  { suffix: 'm(maj7)',   required: [0, 3, 11],      optional: [7],    priority: 88  },
-  { suffix: 'm7(b5)',    required: [0, 3, 6, 10],   optional: [],     priority: 94  },
-  { suffix: 'dim7',      required: [0, 3, 6, 9],    optional: [],     priority: 90  },
-  { suffix: '6',         required: [0, 4, 7, 9],    optional: [],     priority: 84  },
-  { suffix: 'm6',        required: [0, 3, 7, 9],    optional: [],     priority: 82  },
-  { suffix: '7sus4',     required: [0, 5, 10],      optional: [7],    priority: 90  },
-  { suffix: 'add9',      required: [0, 4, 7, 2],    optional: [],     priority: 94  },
-  { suffix: 'm(add9)',   required: [0, 3, 7, 2],    optional: [],     priority: 92  },
-  { suffix: 'maj9',      required: [0, 4, 11, 2],   optional: [7],    priority: 95  },
-  { suffix: '9',         required: [0, 4, 10, 2],   optional: [7],    priority: 95  },
-  { suffix: 'm9',        required: [0, 3, 10, 2],   optional: [7],    priority: 95  },
-  { suffix: '9sus4',     required: [0, 5, 10, 2],   optional: [7],    priority: 82  },
-  { suffix: 'm11',       required: [0, 3, 10, 5],   optional: [7, 2], priority: 92  },
-  { suffix: '13',        required: [0, 4, 10, 9],   optional: [7, 2], priority: 93  },
-  { suffix: 'maj13',     required: [0, 4, 11, 9],   optional: [7, 2], priority: 91  },
-  { suffix: '7(b9)',     required: [0, 4, 10, 1],   optional: [7],    priority: 90  },
-  { suffix: '7(#9)',     required: [0, 4, 10, 3],   optional: [7],    priority: 90  },
-  { suffix: 'maj7(#11)', required: [0, 4, 11, 6],   optional: [7, 2], priority: 89  },
-  { suffix: '7(b13)',    required: [0, 4, 10, 8],   optional: [7],    priority: 90  },
-  { suffix: '6/9',       required: [0, 4, 9, 2],    optional: [7],    priority: 84  },
+  { suffix: '',          required: [0, 4, 7],          optional: [],     priority: 100 },
+  { suffix: 'm',         required: [0, 3, 7],          optional: [],     priority: 100 },
+  { suffix: 'sus4',      required: [0, 5, 7],          optional: [],     priority: 92  },
+  { suffix: 'sus2',      required: [0, 2, 7],          optional: [],     priority: 88  },
+  { suffix: 'dim',       required: [0, 3, 6],          optional: [],     priority: 90  },
+  { suffix: 'aug',       required: [0, 4, 8],          optional: [],     priority: 88  },
+  { suffix: 'maj7',      required: [0, 4, 11],         optional: [7],    priority: 98  },
+  { suffix: '7',         required: [0, 4, 10],         optional: [7],    priority: 98  },
+  { suffix: 'm7',        required: [0, 3, 10],         optional: [7],    priority: 98  },
+  { suffix: 'm(maj7)',   required: [0, 3, 11],         optional: [7],    priority: 88  },
+  { suffix: 'm7(b5)',    required: [0, 3, 6, 10],      optional: [],     priority: 94  },
+  { suffix: 'dim7',      required: [0, 3, 6, 9],       optional: [],     priority: 90  },
+  { suffix: '6',         required: [0, 4, 7, 9],       optional: [],     priority: 84  },
+  { suffix: 'm6',        required: [0, 3, 7, 9],       optional: [],     priority: 82  },
+  { suffix: '7sus4',     required: [0, 5, 10],         optional: [7],    priority: 90  },
+  { suffix: 'add9',      required: [0, 4, 7, 2],       optional: [],     priority: 94  },
+  { suffix: 'm(add9)',   required: [0, 3, 7, 2],       optional: [],     priority: 92  },
+  { suffix: 'maj9',      required: [0, 4, 11, 2],      optional: [7],    priority: 95  },
+  { suffix: '9',         required: [0, 4, 10, 2],      optional: [7],    priority: 95  },
+  { suffix: 'm9',        required: [0, 3, 10, 2],      optional: [7],    priority: 95  },
+  { suffix: '9sus4',     required: [0, 5, 10, 2],      optional: [7],    priority: 82  },
+  { suffix: 'm11',       required: [0, 3, 10, 5],      optional: [7, 2], priority: 92  },
+  { suffix: '13',        required: [0, 4, 10, 9],      optional: [7, 2], priority: 93  },
+  { suffix: '13(b9)',    required: [0, 4, 10, 1, 9],   optional: [7],    priority: 93  },
+  { suffix: 'maj13',     required: [0, 4, 11, 9],      optional: [7, 2], priority: 91  },
+  { suffix: '7(b9)',     required: [0, 4, 10, 1],      optional: [7],    priority: 90  },
+  { suffix: '7(#9)',     required: [0, 4, 10, 3],      optional: [7],    priority: 90  },
+  { suffix: 'maj7(#11)', required: [0, 4, 11, 6],      optional: [7, 2], priority: 89  },
+  { suffix: '7(b13)',    required: [0, 4, 10, 8],      optional: [7],    priority: 90  },
+  { suffix: '6/9',       required: [0, 4, 9, 2],       optional: [7],    priority: 84  },
 ];
 
 export function getRomanDegree(rootPc, suffix = '', keyId = 'C', bassPc = rootPc) {
@@ -633,7 +786,6 @@ export function getRomanDegree(rootPc, suffix = '', keyId = 'C', bassPc = rootPc
 
 /**
  * 押された MIDI ノート配列から和音をリアルタイム解析する
- * - 転回形・オンコード（例: C/E, F/G, Dm7/G）・5度省略・7th/9th/11th/13th・別解釈候補に対応
  */
 export function detectChord(midiNotes, { keyId = 'C' } = {}) {
   const uniqueMidis = [...new Set(midiNotes.map((m) => Math.round(m)))].sort((a, b) => a - b);
@@ -733,7 +885,6 @@ export function detectChord(midiNotes, { keyId = 'C' } = {}) {
     }
   }
 
-  // オンコード特別チェック: ベース音を除いた上声だけで綺麗なコードになるケース（例: F/G, Dm7/G）
   if (pcs.length >= 4) {
     const upperPcs = pcs.filter((p) => p !== bassPc);
     const upperSet = new Set(upperPcs);

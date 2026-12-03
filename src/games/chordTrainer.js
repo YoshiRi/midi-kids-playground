@@ -14,26 +14,27 @@ import {
 
 /**
  * ミニゲーム4（大人向け）: コード＆耳コピ道場
- * - 進行ドリル: 定番進行を好きなキーで弾く（同時押し & 階段アルペジオ & 転回形 すべてOK！）
+ * - 進行ドリル: 定番8進行＋上級フュージョン/ジャズ6進行（宝島風9th/11th/13th/b9/#11/6/9含む・5度省略＆フル両対応）
  * - テンション音当て: 7th / 9th / 11th / 13th (+ b9 / #9 / #11 / b13) を耳＆鍵盤で当てる
- * - 耳コピ（クオリティ当て）: Major / Minor / 7th / maj7 / m7 / sus4 をボタン or 鍵盤（同時/階段OK）で回答
- * - 耳コピ（ディグリー当て）: キーの I を基準に I〜vi をボタン or 鍵盤（同時/階段OK）で回答
+ * - 耳コピ（コード種類）: 基本6種 / 上級テンション9種 (maj9, 9, m9, m11, 13, 6/9, m7b5, 7b9, maj7#11) を切替可能
+ * - 耳コピ（ディグリー）: キーの I を基準に I〜vi をボタン or 鍵盤（同時/階段OK）で回答
  */
 
 const TRAIN_MODES = [
-  { id: 'progression', icon: '🎹', label: 'コード進行ドリル', desc: '定番進行を同時押し/階段で弾く' },
+  { id: 'progression', icon: '🎹', label: 'コード進行ドリル', desc: '定番＆上級テンション進行を弾く' },
   { id: 'ear-tension', icon: '🌈', label: 'テンション音当て', desc: '7th / 9th / 11th / 13th を聴き分ける' },
-  { id: 'ear-quality', icon: '👂', label: '耳コピ: コード種類', desc: 'Major / Minor / 7th を聴き分ける' },
+  { id: 'ear-quality', icon: '👂', label: '耳コピ: コード種類', desc: '基本6種 or 上級テンション9種を聴き分け' },
   { id: 'ear-degree',  icon: '🎧', label: '耳コピ: ディグリー', desc: '基準 I から I〜vi を当てる' },
 ];
 
-const QUALITY_QUIZ_POOL = ['maj', 'min', '7', 'maj7', 'm7', 'sus4'];
+const QUALITY_QUIZ_BASIC = ['maj', 'min', '7', 'maj7', 'm7', 'sus4'];
+const QUALITY_QUIZ_ADVANCED = ['maj9', '9', 'm9', 'm11', '13', '69', 'm7b5', '7b9', 'maj7s11'];
 
 export const chordTrainerGame = {
   id: 'chord-trainer',
   category: 'adult',
   title: 'コード＆耳コピ道場',
-  subtitle: '進行ドリル(階段OK)・7th/9th/13thテンション当て・耳コピ',
+  subtitle: '進行ドリル(上級フュージョン対応)・テンション当て・耳コピ',
   ageLabel: 'オトナ学習',
   icon: '🎸',
   accentColor: '#9b72ff',
@@ -44,6 +45,7 @@ export const chordTrainerGame = {
     let keyId = 'C';
     let showGuide = true;
     let tensionLevel = 'basic'; // 'basic' | 'jazz'
+    let qualityLevel = 'basic'; // 'basic' | 'advanced'
 
     let chords = resolveProgression(progId, keyId);
     let stepIdx = 0;
@@ -56,8 +58,6 @@ export const chordTrainerGame = {
     let nextTimer = null;
     let stopDemo = null;
 
-    // 同時押し＋階段（アルペジオ）両対応マッチャー
-    // 耳コピモード時は構成外音を押すと積み上げをリセットして総当たりを防ぐ
     const collector = new ChordInputCollector({ windowMs: 2800, resetOnWrong: false });
 
     const cancelDemo = () => {
@@ -69,6 +69,12 @@ export const chordTrainerGame = {
 
     const getTensionPool = () =>
       tensionLevel === 'jazz' ? TENSION_DEGREES : TENSION_DEGREES.filter((t) => t.basic);
+
+    const getQualityPool = () =>
+      qualityLevel === 'advanced' ? QUALITY_QUIZ_ADVANCED : QUALITY_QUIZ_BASIC;
+
+    const basicProgs = PROGRESSIONS.filter((p) => p.level !== 'advanced');
+    const advProgs = PROGRESSIONS.filter((p) => p.level === 'advanced');
 
     ctx.container.innerHTML = `
       <div class="game-stage-root game-chord">
@@ -105,6 +111,15 @@ export const chordTrainerGame = {
                 </div>
               </div>
 
+              <div class="js-quality-section is-hidden">
+                <div class="popover-divider"></div>
+                <div class="popover-title">コード種類のレベル</div>
+                <div class="popover-segmented">
+                  <button type="button" class="seg-btn is-active" data-qlevel="basic">🌱 基本 (6種)</button>
+                  <button type="button" class="seg-btn" data-qlevel="advanced">🔥 上級テンション (9種)</button>
+                </div>
+              </div>
+
               <div class="popover-divider"></div>
               <div class="popover-title">キー（移調）</div>
               <div class="popover-grid-keys">
@@ -115,9 +130,22 @@ export const chordTrainerGame = {
 
               <div class="js-prog-section">
                 <div class="popover-divider"></div>
-                <div class="popover-title">コード進行</div>
+                <div class="popover-title">🔥 上級テンション・フュージョン進行</div>
                 <div class="popover-list">
-                  ${PROGRESSIONS.map(
+                  ${advProgs.map(
+                    (p) => `
+                      <button type="button" class="popover-item ${p.id === progId ? 'is-active' : ''}" data-prog="${p.id}">
+                        <span class="popover-item-main">${p.title}</span>
+                        <span class="popover-item-sub">${p.mood}</span>
+                      </button>
+                    `
+                  ).join('')}
+                </div>
+
+                <div class="popover-divider"></div>
+                <div class="popover-title">🌱 定番コード進行</div>
+                <div class="popover-list">
+                  ${basicProgs.map(
                     (p) => `
                       <button type="button" class="popover-item ${p.id === progId ? 'is-active' : ''}" data-prog="${p.id}">
                         <span class="popover-item-main">${p.title}</span>
@@ -125,6 +153,7 @@ export const chordTrainerGame = {
                     `
                   ).join('')}
                 </div>
+
                 <div class="popover-divider"></div>
                 <button type="button" class="popover-item is-active js-guide-toggle">
                   <span>💡 鍵盤ガイド: ON</span>
@@ -165,9 +194,11 @@ export const chordTrainerGame = {
     const optPopover = ctx.container.querySelector('.js-opt-popover');
     const progSection = ctx.container.querySelector('.js-prog-section');
     const tensionSection = ctx.container.querySelector('.js-tension-section');
+    const qualitySection = ctx.container.querySelector('.js-quality-section');
     const guideToggleBtn = ctx.container.querySelector('.js-guide-toggle');
     const modeBtns = ctx.container.querySelectorAll('[data-tmode]');
     const tLevelBtns = ctx.container.querySelectorAll('[data-tlevel]');
+    const qLevelBtns = ctx.container.querySelectorAll('[data-qlevel]');
     const keyBtns = ctx.container.querySelectorAll('[data-key]');
     const progBtns = ctx.container.querySelectorAll('[data-prog]');
 
@@ -264,10 +295,14 @@ export const chordTrainerGame = {
         return;
       }
 
+      // テンションコードはベース音を薄く添えると響きが超クリアに聞こえる
+      if (currentTarget.isAdvanced) {
+        ctx.audio.playBassNote(36 + currentTarget.rootPc, 900, 0.46);
+      }
       stopDemo = ctx.audio.playDemoChord(currentTarget.voicing, {
-        durationMs: arpeggio ? 750 : 950,
-        arpeggioMs: arpeggio ? 120 : 0,
-        velocity: 0.56,
+        durationMs: arpeggio ? 820 : 1000,
+        arpeggioMs: arpeggio ? 115 : 0,
+        velocity: 0.54,
       });
     };
 
@@ -286,8 +321,9 @@ export const chordTrainerGame = {
         return;
       }
 
+      const optPcs = currentTarget.optionalPitchClasses || [];
       if (!revealed) {
-        const evalRes = collector.evaluate(currentTarget.pitchClasses);
+        const evalRes = collector.evaluate(currentTarget.pitchClasses, performance.now(), optPcs);
         const progress = evalRes.matched.length > 0
           ? `（鍵盤入力中: ${evalRes.matched.length} / ${currentTarget.pitchClasses.length} 音 ✓）`
           : '（ボタン or 鍵盤で同時押し/階段弾きOK）';
@@ -295,14 +331,15 @@ export const chordTrainerGame = {
         return;
       }
 
-      const evalRes = collector.evaluate(currentTarget.pitchClasses);
+      const evalRes = collector.evaluate(currentTarget.pitchClasses, performance.now(), optPcs);
       const matchedSet = new Set(evalRes.matched);
       tonesEl.innerHTML = currentTarget.noteLabels
         .map((n) => {
           const hit = matchedSet.has(n.pc);
+          const degStr = n.degreeLabel ? `・${n.degreeLabel}` : '';
           return `
             <span class="tone-pill ${hit ? 'is-hit' : ''}" style="--tone-color: ${n.color}">
-              ${hit ? '✓ ' : ''}${n.nameEn}<small>(${n.solfege})</small>
+              ${hit ? '✓ ' : ''}${n.nameEn}<small>(${n.solfege}${degStr})</small>
             </span>
           `;
         })
@@ -331,7 +368,8 @@ export const chordTrainerGame = {
       } else if (mode === 'ear-tension') {
         timelineEl.innerHTML = `<span class="timeline-caption">🌈 土台コードに乗った 7th / 9th / 11th / 13th のカラー音を当てよう！（鍵盤でその音を弾いても正解）</span>`;
       } else if (mode === 'ear-quality') {
-        timelineEl.innerHTML = `<span class="timeline-caption">👂 響きを聴いてコードの種類を当てよう（鍵盤は同時押し・階段・転回形すべてOK）</span>`;
+        const lvLabel = qualityLevel === 'advanced' ? '🔥 上級テンション9種' : '🌱 基本6種';
+        timelineEl.innerHTML = `<span class="timeline-caption">👂 ${lvLabel} の響きを聴き分けよう（同時押し・階段・転回形OK）</span>`;
       } else {
         timelineEl.innerHTML = `<span class="timeline-caption">🎧 基準コード I (${getTonicChord().symbol}) からの響きでディグリーを当てよう（同時/階段OK）</span>`;
       }
@@ -364,10 +402,13 @@ export const chordTrainerGame = {
           });
         });
       } else if (mode === 'ear-quality') {
-        choicesEl.innerHTML = QUALITY_QUIZ_POOL.map((qId) => {
-          const q = CHORD_QUALITIES[qId];
-          return `<button type="button" class="choice-btn" data-ans-quality="${qId}">${q.shortLabel}</button>`;
-        }).join('');
+        const pool = getQualityPool();
+        choicesEl.innerHTML = pool
+          .map((qId) => {
+            const q = CHORD_QUALITIES[qId];
+            return `<button type="button" class="choice-btn" data-ans-quality="${qId}">${q.shortLabel}</button>`;
+          })
+          .join('');
         choicesEl.querySelectorAll('[data-ans-quality]').forEach((btn) => {
           btn.addEventListener('click', () => handleAnswerChoice(btn.dataset.ansQuality === currentTarget.qualityId, btn));
         });
@@ -410,7 +451,8 @@ export const chordTrainerGame = {
 
       if (revealed) {
         cardEl.style.setProperty('--chord-color', currentTarget.color);
-        degreeEl.textContent = currentTarget.degree || CHORD_QUALITIES[currentTarget.qualityId].shortLabel;
+        const fifthNote = currentTarget.optionalPitchClasses?.length ? ' (5度省略可)' : '';
+        degreeEl.textContent = `${currentTarget.degree || CHORD_QUALITIES[currentTarget.qualityId].shortLabel}${fifthNote}`;
         symbolEl.textContent = currentTarget.symbol;
       } else {
         cardEl.style.setProperty('--chord-color', '#9b72ff');
@@ -457,7 +499,8 @@ export const chordTrainerGame = {
       if (mode === 'ear-quality') {
         const key = getKeyById(keyId);
         const preferFlat = key.id === 'F' || key.id === 'Bb';
-        const qId = QUALITY_QUIZ_POOL[Math.floor(Math.random() * QUALITY_QUIZ_POOL.length)];
+        const pool = getQualityPool();
+        const qId = pool[Math.floor(Math.random() * pool.length)];
         const rootOffsets = [0, 2, 4, 5, 7, 9];
         const rootPc = (key.rootPc + rootOffsets[Math.floor(Math.random() * rootOffsets.length)]) % 12;
         currentTarget = buildChord(rootPc, qId, { preferFlat });
@@ -495,17 +538,20 @@ export const chordTrainerGame = {
         const isLoopEnd = stepIdx === chords.length - 1;
         if (isLoopEnd) {
           ctx.audio.playSfx('combo');
-          showFeedback(`🎉 1周クリア！ (${getProgressionById(progId).title})`, 'good');
+          ctx.keyboard.celebrate();
+          showFeedback(`🎉 1周クリア！ (${getProgressionById(progId).shortTitle})`, 'good');
+        } else {
+          ctx.audio.playSfx('sparkle');
         }
         nextTimer = setTimeout(() => {
           stepIdx = (stepIdx + 1) % chords.length;
           pickNextQuestion({ autoPlay: false });
-        }, isLoopEnd ? 850 : 340);
+        }, isLoopEnd ? 920 : 340);
       } else {
         ctx.audio.playSfx(combo >= 3 && combo % 3 === 0 ? 'combo' : 'correct');
         nextTimer = setTimeout(() => {
           pickNextQuestion({ autoPlay: true });
-        }, mode === 'ear-tension' ? 1450 : 1050);
+        }, mode === 'ear-tension' ? 1450 : 1100);
       }
     };
 
@@ -537,9 +583,9 @@ export const chordTrainerGame = {
       keyBadgeEl.textContent = `Key: ${keyId}`;
       progSection.classList.toggle('is-hidden', mode !== 'progression');
       tensionSection.classList.toggle('is-hidden', mode !== 'ear-tension');
+      qualitySection.classList.toggle('is-hidden', mode !== 'ear-quality');
       playRefBtn.classList.toggle('is-hidden', mode !== 'ear-degree');
 
-      // 耳コピコード当てのときは構成外音で階段バッファをリセット（総当たり防止）
       collector.resetOnWrong = mode === 'ear-quality' || mode === 'ear-degree';
 
       if (mode === 'ear-tension') {
@@ -576,6 +622,16 @@ export const chordTrainerGame = {
         tensionLevel = btn.dataset.tlevel;
         tLevelBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
         if (mode === 'ear-tension') {
+          pickNextQuestion({ autoPlay: true });
+        }
+      });
+    });
+
+    qLevelBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        qualityLevel = btn.dataset.qlevel;
+        qLevelBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+        if (mode === 'ear-quality') {
           pickNextQuestion({ autoPlay: true });
         }
       });
@@ -630,7 +686,6 @@ export const chordTrainerGame = {
       onNoteOn(noteInfo) {
         if (locked) return;
 
-        // テンションモードでは、そのテンション音（ピッチクラス一致）を鍵盤で直接弾けば正解！
         if (mode === 'ear-tension' && currentTension) {
           if (noteInfo.pitchClass === currentTension.tensionPc) {
             markCorrect(
@@ -647,8 +702,8 @@ export const chordTrainerGame = {
           return;
         }
 
-        // 同時押し AND 階段（アルペジオ）両対応判定
-        const evalRes = collector.noteOn(noteInfo.midi, currentTarget.pitchClasses);
+        const optPcs = currentTarget.optionalPitchClasses || [];
+        const evalRes = collector.noteOn(noteInfo.midi, currentTarget.pitchClasses, performance.now(), optPcs);
         renderToneBadges({ revealed: mode === 'progression' });
 
         if (evalRes.isComplete) {

@@ -152,7 +152,25 @@ test('chords.js: コード生成・移調・転回形判定・全進行の整合
   assert.deepEqual(partial.missing, [7]);
   assert.deepEqual(partial.extras, [5]);
 
-  // 全進行 × 全キーでエラーなく展開でき、ガイドメロディ生成も整合すること
+  // テンションコード（5度省略4音ボイシング＋5度あり両対応・度数ラベル）
+  const cmaj9 = buildChord(0, 'maj9');
+  assert.equal(cmaj9.symbol, 'Cmaj9');
+  assert.deepEqual(cmaj9.pitchClasses, [0, 4, 11, 2]);
+  assert.deepEqual(cmaj9.optionalPitchClasses, [7]);
+  assert.equal(cmaj9.noteLabels[3].degreeLabel, '9');
+  // 5度(G=67)を含めて弾いても正解になること
+  assert.equal(evaluateChordMatch([60, 64, 67, 71, 74], cmaj9.pitchClasses, cmaj9.optionalPitchClasses).isExact, true);
+  // 5度省略4音でも正解になること
+  assert.equal(evaluateChordMatch([60, 64, 71, 74], cmaj9.pitchClasses, cmaj9.optionalPitchClasses).isExact, true);
+
+  const g13b9 = buildChord(7, '13b9');
+  assert.equal(g13b9.symbol, 'G13(b9)');
+  assert.equal(buildChord(0, '69').symbol, 'C6/9');
+  assert.equal(buildChord(7, '9sus4').symbol, 'G9sus4');
+  assert.equal(buildChord(5, 'maj7s11').symbol, 'Fmaj7(#11)');
+
+  // 上級進行を含む全14進行 × 全キーでエラーなく展開でき、ガイドメロディ生成も整合すること
+  assert.ok(PROGRESSIONS.length >= 14);
   for (const p of PROGRESSIONS) {
     for (const k of KEYS) {
       const resolved = resolveProgression(p.id, k.id);

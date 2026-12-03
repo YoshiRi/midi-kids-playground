@@ -204,7 +204,7 @@ export const progressionLabGame = {
       }
       const chords = getCurrentChords();
       const ch = chords[selectedStepIdx % chords.length];
-      const evalRes = collector.evaluate(ch.pitchClasses);
+      const evalRes = collector.evaluate(ch.pitchClasses, performance.now(), ch.optionalPitchClasses || []);
       const hitSet = new Set(evalRes.matched);
 
       tonesEl.innerHTML = `
@@ -212,7 +212,8 @@ export const progressionLabGame = {
         ${ch.noteLabels
           .map((n) => {
             const hit = hitSet.has(n.pc);
-            return `<span class="tone-pill ${hit ? 'is-hit' : ''}" style="--tone-color:${n.color}">${hit ? '✓ ' : ''}${n.nameEn}<small>(${n.solfege})</small></span>`;
+            const degStr = n.degreeLabel ? `・${n.degreeLabel}` : '';
+            return `<span class="tone-pill ${hit ? 'is-hit' : ''}" style="--tone-color:${n.color}">${hit ? '✓ ' : ''}${n.nameEn}<small>(${n.solfege}${degStr})</small></span>`;
           })
           .join('')}
       `;
@@ -509,10 +510,11 @@ export const progressionLabGame = {
         if (mode !== 'learn') return;
         const chords = getCurrentChords();
         const ch = chords[selectedStepIdx % chords.length];
-        const res = collector.noteOn(noteInfo.midi, ch.pitchClasses);
+        const res = collector.noteOn(noteInfo.midi, ch.pitchClasses, performance.now(), ch.optionalPitchClasses || []);
         renderSelectedTones();
         if (res.isComplete) {
           const how = res.isArpeggio ? '階段で' : '';
+          ctx.audio.playSfx('sparkle');
           showFeedback(`✨ ${ch.symbol} (${ch.degree}) ${how}バッチリ！`, 'good');
           collector.reset();
         }
