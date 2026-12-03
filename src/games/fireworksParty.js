@@ -143,30 +143,28 @@ export const fireworksPartyGame = {
     ro.observe(root);
 
     const spawnFirework = (x, y, color, colorLight, power) => {
-      const count = Math.round(22 + power * 24);
+      // 外側＋内側の2重咲き豪華花火
+      const count = Math.round(28 + power * 28);
       for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
-        const speed = (1.6 + Math.random() * 3.8) * (0.7 + power * 0.7);
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.22;
+        const isInner = i % 3 === 0;
+        const speed = (isInner ? 1.2 + Math.random() * 2.0 : 2.4 + Math.random() * 4.4) * (0.75 + power * 0.65);
         particles.push({
           x,
           y,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 0.8,
-          size: 3 + Math.random() * 4.5,
-          color: i % 3 === 0 ? '#ffffff' : i % 2 === 0 ? color : colorLight,
+          vy: Math.sin(angle) * speed - 0.9,
+          size: isInner ? 3.5 + Math.random() * 3.5 : 4 + Math.random() * 5,
+          color: i % 4 === 0 ? '#ffffff' : i % 2 === 0 ? color : colorLight,
           alpha: 1,
-          decay: 0.014 + Math.random() * 0.012,
-          star: i % 4 === 0,
+          decay: 0.013 + Math.random() * 0.011,
+          star: i % 3 === 0,
         });
       }
-      rings.push({
-        x,
-        y,
-        r: 8,
-        maxR: 60 + power * 55,
-        color,
-        alpha: 0.9,
-      });
+      // 鍵盤上からの打ち上げ光柱＆2重リング
+      rings.push({ x, y, r: 10, maxR: 78 + power * 68, color, alpha: 0.95 });
+      rings.push({ x, y, r: 4, maxR: 42 + power * 36, color: '#ffffff', alpha: 0.85 });
+      rings.push({ x, y: height - 8, r: 10, maxR: 65, color: colorLight, alpha: 0.75 });
     };
 
     const spawnCritter = (x, noteInfo, power, count = 1) => {
@@ -442,6 +440,22 @@ export const fireworksPartyGame = {
         if (recentTimestamps.length >= 3) {
           recentTimestamps = [];
           spawnRainbowBurst();
+          ctx.audio.playSfx('rainbow');
+          ctx.keyboard.celebrate();
+        } else if (noteCount % 10 === 0) {
+          spawnFirework(width * 0.3, height * 0.28, '#ffca3a', '#ffffff', 1);
+          spawnFirework(width * 0.7, height * 0.28, '#ff66b3', '#ffffff', 1);
+          labels.push({
+            x: width / 2,
+            y: height * 0.35,
+            vy: -0.9,
+            text: `🎉 ${noteCount}おと！ すごい！✨`,
+            color: '#fff2a6',
+            size: 32,
+            alpha: 1,
+          });
+          ctx.audio.playSfx('phraseClear');
+          ctx.keyboard.celebrate();
         }
 
         trimToLimit(particles, LIMITS.particles);

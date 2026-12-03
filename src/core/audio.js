@@ -733,7 +733,7 @@ export class KidsAudioEngine {
   }
 
   /**
-   * ゲーム用効果音
+   * ゲーム用効果音（小気味良いキラキラ音＆シークエンス達成ファンファーレ）
    */
   playSfx(type) {
     if (this.muted) return;
@@ -742,19 +742,48 @@ export class KidsAudioEngine {
       if (this.muted) return;
       const now = ctx.currentTime;
 
-      if (type === 'correct') {
-        this._beep(ctx, 880, now, 0.09, 0.14, 'triangle');
-        this._beep(ctx, 1174.66, now + 0.065, 0.14, 0.16, 'triangle');
+      if (type === 'sparkle') {
+        // メロディを邪魔しない極軽の高音キラキラ（単音ヒットの気持ちよさ）
+        this._chime(ctx, 1760, now, 0.09, 0.08);
+        this._chime(ctx, 2349.32, now + 0.035, 0.11, 0.07);
+      } else if (type === 'correct') {
+        // 小気味いい正解音「ピコン♪」
+        this._chime(ctx, 987.77, now, 0.11, 0.17);       // B5
+        this._chime(ctx, 1318.51, now + 0.06, 0.18, 0.2); // E6
+      } else if (type === 'phraseClear') {
+        // シークエンス（フレーズ）達成の小気味よい上昇チャイム「チャララン♪」
+        const freqs = [783.99, 987.77, 1174.66, 1567.98]; // G5 B5 D6 G6
+        freqs.forEach((f, i) => {
+          this._chime(ctx, f, now + i * 0.055, i === freqs.length - 1 ? 0.28 : 0.14, 0.17);
+        });
       } else if (type === 'combo') {
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-          this._beep(ctx, f, now + i * 0.055, 0.14, 0.15, 'sine');
+        // コンボ達成「テテレテーン♪」
+        const freqs = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+        freqs.forEach((f, i) => {
+          this._chime(ctx, f, now + i * 0.05, i === freqs.length - 1 ? 0.26 : 0.14, 0.17);
+        });
+      } else if (type === 'rainbow') {
+        // 虹色和音コンボのグリッサンド「シャラララ〜ン✨」
+        const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98];
+        scale.forEach((f, i) => {
+          this._chime(ctx, f, now + i * 0.036, 0.22, 0.13);
         });
       } else if (type === 'clear') {
-        const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
-        const times = [0, 0.1, 0.2, 0.32, 0.48, 0.6];
-        const durs = [0.12, 0.12, 0.12, 0.18, 0.12, 0.42];
-        notes.forEach((f, i) => {
-          this._beep(ctx, f, now + times[i], durs[i], 0.18, 'triangle');
+        // 1曲クリア・トロフィー獲得の豪華ファンファーレ
+        const melody = [
+          [523.25, 0.0, 0.12],
+          [659.25, 0.09, 0.12],
+          [783.99, 0.18, 0.12],
+          [1046.5, 0.28, 0.18],
+          [783.99, 0.44, 0.11],
+          [1046.5, 0.54, 0.45],
+        ];
+        melody.forEach(([f, t, d]) => {
+          this._chime(ctx, f, now + t, d, 0.2);
+        });
+        // 最後の着地にキラキラ和音を重ねる
+        [523.25, 659.25, 783.99, 1318.51, 1567.98].forEach((f, idx) => {
+          this._chime(ctx, f, now + 0.54 + idx * 0.02, 0.48, 0.11);
         });
       } else if (type === 'softOops') {
         this._beep(ctx, 260, now, 0.09, 0.08, 'sine');
@@ -772,6 +801,12 @@ export class KidsAudioEngine {
     } else {
       run();
     }
+  }
+
+  _chime(ctx, freq, startTime, duration, gainVal) {
+    // ベル風のキラキラ倍音を重ねた気持ちいい効果音
+    this._beep(ctx, freq, startTime, duration, gainVal, 'triangle');
+    this._beep(ctx, freq * 2, startTime, duration * 0.65, gainVal * 0.35, 'sine');
   }
 
   _beep(ctx, freq, startTime, duration, gainVal, type = 'sine') {

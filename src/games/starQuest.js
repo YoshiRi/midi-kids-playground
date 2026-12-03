@@ -4,12 +4,12 @@ import { SONGS, getSongById, splitIntoPhrases } from '../data/songs.js';
 /**
  * ミニゲーム2: ひかるけんばん・ほしあつめクエスト (4〜8さい向け)
  * - 意味のある旋律（きらきらぼし・かえるのうた・チューリップ等）をベースに1音ずつ星を集める
- * - 弾いた音そのものがメロディとして綺麗に繋がるテンポ＆効果音設計
- * - フレーズお手本再生・おまかせ連続メロディ・ランダムモード対応
+ * - 正解ごとに鍵盤位置から星パーティクルが飛び、フレーズ・曲クリアで鍵盤レインボーウェーブ＆小気味よいチャイム！
  */
 
 const PRAISES = ['すごい！✨', 'やったね！🌟', 'ばっちり！🎉', 'きらきら！💫', 'いいリズム！🎵'];
 const QUEST_NOTES_C4_C5 = [60, 62, 64, 65, 67, 69, 71, 72];
+const RAINBOW = ['#ff595e', '#ff924c', '#ffca3a', '#8ac926', '#1982c4', '#9b72ff', '#ff66b3'];
 
 const DIFFS = [
   { id: 'easy', icon: '🌱', label: 'やさしい', desc: 'どのたかさでもOK＋ガイドあり' },
@@ -97,6 +97,8 @@ export const starQuestGame = {
         </div>
 
         <div class="quest-stage">
+          <canvas class="quest-fx-canvas js-fx-canvas" aria-hidden="true"></canvas>
+
           <div class="quest-phrase-box">
             <div class="quest-song-meta js-song-meta"></div>
             <div class="quest-stars-track js-track" aria-label="あつめた ほし"></div>
@@ -118,6 +120,9 @@ export const starQuestGame = {
       </div>
     `;
 
+    const root = ctx.container.querySelector('.game-stage-root');
+    const fxCanvas = ctx.container.querySelector('.js-fx-canvas');
+    const fc = fxCanvas.getContext('2d');
     const scoreEl = ctx.container.querySelector('.js-score');
     const comboEl = ctx.container.querySelector('.js-combo');
     const trophyChip = ctx.container.querySelector('.js-trophy-chip');
@@ -136,6 +141,148 @@ export const starQuestGame = {
     const optPopover = ctx.container.querySelector('.js-opt-popover');
     const courseBtns = ctx.container.querySelectorAll('[data-course]');
     const diffBtns = ctx.container.querySelectorAll('[data-diff]');
+
+    // 軽量パーティクル＆紙吹雪 FX Canvas
+    let fxW = 600;
+    let fxH = 340;
+    const fxStars = [];
+    const fxConfetti = [];
+    const fxRings = [];
+
+    const resizeFx = () => {
+      const rect = root.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      fxW = Math.max(260, rect.width);
+      fxH = Math.max(180, rect.height);
+      fxCanvas.width = Math.round(fxW * dpr);
+      fxCanvas.height = Math.round(fxH * dpr);
+      fc.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resizeFx();
+    const ro = new ResizeObserver(resizeFx);
+    ro.observe(root);
+
+    const spawnHitBurst = (midi, color, big = false) => {
+      let nx = ctx.keyboard.getKeyNormalizedX(midi);
+      if (nx <= 0.02 || nx >= 0.98) nx = 0.5;
+      const sx = nx * fxW;
+      const sy = fxH * 0.52;
+      const count = big ? 36 : 18;
+      for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+        const sp = (big ? 2.8 : 1.9) + Math.random() * (big ? 4.8 : 3.2);
+        fxStars.push({
+          x: big ? fxW / 2 : sx,
+          y: sy,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp - 1.2,
+          size: (big ? 6 : 4) + Math.random() * 5,
+          color: big ? RAINBOW[i % RAINBOW.length] : i % 3 === 0 ? '#ffffff' : color,
+          alpha: 1,
+          decay: 0.02 + Math.random() * 0.012,
+        });
+      }
+      fxRings.push({
+        x: big ? fxW / 2 : sx,
+        y: sy,
+        r: 14,
+        maxR: big ? 160 : 88,
+        color,
+        alpha: 0.9,
+      });
+      if (fxStars.length > 180) fxStars.splice(0, fxStars.length - 180);
+      if (fxRings.length > 16) fxRings.splice(0, fxRings.length - 16);
+    };
+
+    const spawnConfettiShower = (count = 55) => {
+      for (let i = 0; i < count; i++) {
+        fxConfetti.push({
+          x: Math.random() * fxW,
+          y: -12 - Math.random() * 90,
+          vx: (Math.random() - 0.5) * 2.8,
+          vy: 2.2 + Math.random() * 3.0,
+          size: 7 + Math.random() * 6,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.2,
+          color: RAINBOW[i % RAINBOW.length],
+          alpha: 1,
+        });
+      }
+      if (fxConfetti.length > 110) fxConfetti.splice(0, fxConfetti.length - 110);
+    };
+
+    const drawStarShape = (cx, cy, r, color, alpha) => {
+      fc.save();
+      fc.globalAlpha = alpha;
+      fc.fillStyle = color;
+      fc.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const a = (i * 4 * Math.PI) / 5 - Math.PI / 2;
+        const px = cx + Math.cos(a) * r;
+        const py = cy + Math.sin(a) * r;
+        if (i === 0) fc.moveTo(px, py);
+        else fc.lineTo(px, py);
+      }
+      fc.closePath();
+      fc.fill();
+      fc.restore();
+    };
+
+    let rafId = 0;
+    const tickFx = () => {
+      fc.clearRect(0, 0, fxW, fxH);
+
+      for (let i = fxRings.length - 1; i >= 0; i--) {
+        const rg = fxRings[i];
+        rg.r += (rg.maxR - rg.r) * 0.14 + 2;
+        rg.alpha -= 0.032;
+        if (rg.alpha <= 0) {
+          fxRings.splice(i, 1);
+          continue;
+        }
+        fc.save();
+        fc.globalAlpha = rg.alpha;
+        fc.strokeStyle = rg.color;
+        fc.lineWidth = 4;
+        fc.beginPath();
+        fc.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+        fc.stroke();
+        fc.restore();
+      }
+
+      for (let i = fxStars.length - 1; i >= 0; i--) {
+        const st = fxStars[i];
+        st.x += st.vx;
+        st.y += st.vy;
+        st.vy += 0.11;
+        st.alpha -= st.decay;
+        if (st.alpha <= 0) {
+          fxStars.splice(i, 1);
+          continue;
+        }
+        drawStarShape(st.x, st.y, st.size, st.color, st.alpha);
+      }
+
+      for (let i = fxConfetti.length - 1; i >= 0; i--) {
+        const cf = fxConfetti[i];
+        cf.x += cf.vx;
+        cf.y += cf.vy;
+        cf.rot += cf.vrot;
+        if (cf.y > fxH + 20) {
+          fxConfetti.splice(i, 1);
+          continue;
+        }
+        fc.save();
+        fc.translate(cf.x, cf.y);
+        fc.rotate(cf.rot);
+        fc.fillStyle = cf.color;
+        fc.fillRect(-cf.size / 2, -cf.size / 3, cf.size, cf.size * 0.65);
+        fc.restore();
+      }
+
+      rafId = requestAnimationFrame(tickFx);
+    };
+    rafId = requestAnimationFrame(tickFx);
 
     const closePopover = () => {
       optPopover.classList.add('is-hidden');
@@ -157,11 +304,7 @@ export const starQuestGame = {
     document.addEventListener('click', onDocClick);
 
     const updateSummary = () => {
-      if (isMelodyMode()) {
-        optSummary.textContent = currentSong.title;
-      } else {
-        optSummary.textContent = '🎲 ランダム';
-      }
+      optSummary.textContent = isMelodyMode() ? currentSong.title : '🎲 ランダム';
       listenBtn.textContent = isMelodyMode() && difficulty !== 'ear'
         ? '🔊 フレーズを きく'
         : '🔊 おてほんを きく';
@@ -339,9 +482,7 @@ export const starQuestGame = {
       });
     });
 
-    listenBtn.addEventListener('click', () => {
-      playCurrentPhraseDemo();
-    });
+    listenBtn.addEventListener('click', playCurrentPhraseDemo);
 
     skipBtn.addEventListener('click', () => {
       clearDemoTimers();
@@ -365,7 +506,6 @@ export const starQuestGame = {
       showCurrentMelodyTarget({ playDemo: difficulty === 'ear' });
     });
 
-    // 初期起動: メロディおまかせ（きらきらぼしからスタート）
     loadSong(SONGS[0]);
     showCurrentMelodyTarget({ playDemo: false });
 
@@ -393,7 +533,6 @@ export const starQuestGame = {
           return;
         }
 
-        // 正解！
         locked = true;
         score++;
         combo++;
@@ -413,9 +552,13 @@ export const starQuestGame = {
           if (score % 10 === 0) {
             trophies++;
             ctx.audio.playSfx('clear');
+            ctx.keyboard.celebrate();
+            spawnHitBurst(targetMidi, '#ffca3a', true);
+            spawnConfettiShower(60);
             showFeedback('🏆 10こ たっせい！ だいせいかい！', 'good');
           } else {
             ctx.audio.playSfx(combo >= 3 && combo % 3 === 0 ? 'combo' : 'correct');
+            spawnHitBurst(targetMidi, targetInfo.color, combo >= 3 && combo % 3 === 0);
             showFeedback(PRAISES[score % PRAISES.length], 'good');
           }
           renderTrack();
@@ -426,7 +569,7 @@ export const starQuestGame = {
           return;
         }
 
-        // 旋律モード: 弾いたメロディの響きを邪魔しないよう通常時は効果音を重ねない
+        // 旋律モード
         const phrase = phrases[phraseIdx] || [];
         noteInPhraseIdx++;
         renderTrack();
@@ -439,9 +582,12 @@ export const starQuestGame = {
           renderTrack();
           showFeedback(`🎉 ${currentSong.title} かんせい！🏆`, 'good');
           ctx.setHintKeys([]);
+          spawnHitBurst(targetMidi, '#ffca3a', true);
+          spawnConfettiShower(75);
+          ctx.keyboard.celebrate();
           nextTimer = setTimeout(() => {
             ctx.audio.playSfx('clear');
-          }, 260);
+          }, 220);
           const restartTimer = setTimeout(() => {
             locked = false;
             if (courseId === 'melody-auto') {
@@ -451,17 +597,24 @@ export const starQuestGame = {
               loadSong(currentSong);
             }
             showCurrentMelodyTarget({ playDemo: difficulty === 'ear' });
-          }, 1450);
+          }, 1500);
           demoTimers.push(restartTimer);
         } else if (finishedPhrase) {
-          showFeedback(`✨ フレーズ クリア！ つぎへ すすむよ♪`, 'good');
+          showFeedback(`✨ フレーズ クリア！ すごーい！🎉`, 'good');
+          spawnHitBurst(targetMidi, targetInfo.color, true);
+          ctx.keyboard.celebrate();
+          // 最後のメロディ音を少し響かせてから小気味よいチャイム！
+          const sfxTid = setTimeout(() => ctx.audio.playSfx('phraseClear'), 140);
+          demoTimers.push(sfxTid);
           nextTimer = setTimeout(() => {
             phraseIdx++;
             noteInPhraseIdx = 0;
             locked = false;
             showCurrentMelodyTarget({ playDemo: difficulty === 'ear' });
-          }, 520);
+          }, 620);
         } else {
+          ctx.audio.playSfx('sparkle');
+          spawnHitBurst(targetMidi, targetInfo.color, false);
           showFeedback(PRAISES[score % PRAISES.length], 'good');
           nextTimer = setTimeout(() => {
             locked = false;
@@ -475,6 +628,8 @@ export const starQuestGame = {
       unmount() {
         clearDemoTimers();
         if (nextTimer) clearTimeout(nextTimer);
+        cancelAnimationFrame(rafId);
+        ro.disconnect();
         document.removeEventListener('click', onDocClick);
         ctx.setHintKeys([]);
       },

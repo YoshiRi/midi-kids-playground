@@ -121,6 +121,7 @@ export class VisualKeyboard {
       const pcHint = PC_HINT_BY_OFFSET[pcOffset] || '';
 
       el.innerHTML = `
+        <span class="key-hint-ring" aria-hidden="true"></span>
         <span class="key-hint-dot" aria-hidden="true">★</span>
         <span class="key-color-pill">
           <span class="key-solfege">${info.solfege}</span>
@@ -157,6 +158,7 @@ export class VisualKeyboard {
       const pcHint = PC_HINT_BY_OFFSET[pcOffset] || '';
 
       el.innerHTML = `
+        <span class="key-hint-ring" aria-hidden="true"></span>
         <span class="key-hint-dot" aria-hidden="true">★</span>
         <span class="key-solfege-black">${info.solfege}</span>
         ${pcHint ? `<span class="key-pc-hint">${pcHint}</span>` : ''}
@@ -233,18 +235,37 @@ export class VisualKeyboard {
   }
 
   /**
+   * 鍵盤を押した瞬間にキラキラ星スパークをポンッと飛ばす（上限キャップ付き）
+   */
+  _spawnKeySpark(el) {
+    if (!el || typeof document === 'undefined') return;
+    const existing = this.container.querySelectorAll('.key-spark');
+    if (existing.length >= 18) return;
+
+    const symbols = ['✨', '⭐', '🎵', '💫'];
+    const spark = document.createElement('span');
+    spark.className = 'key-spark';
+    spark.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+    spark.style.setProperty('--spark-dx', `${Math.round((Math.random() - 0.5) * 34)}px`);
+    el.appendChild(spark);
+    setTimeout(() => spark.remove(), 520);
+  }
+
+  /**
    * 外部入力(MIDI含む)で鍵盤を押下ハイライト
    */
   setPressed(midi, isPressed) {
     const el = this.keyElements.get(midi);
     if (el) {
       el.classList.toggle('is-pressed', isPressed);
+      if (isPressed) this._spawnKeySpark(el);
     } else {
-      // 表示範囲外のオクターブをMIDIで弾いた場合、同音名の鍵盤をうっすら反応させる
+      // 表示範囲外のオクターブをMIDIで弾いた場合、同音名の鍵盤を反応させる
       const pc = midi % 12;
       for (const [keyMidi, keyEl] of this.keyElements.entries()) {
         if (keyMidi % 12 === pc) {
           keyEl.classList.toggle('is-pressed-ghost', isPressed);
+          if (isPressed) this._spawnKeySpark(keyEl);
         }
       }
     }
@@ -253,6 +274,19 @@ export class VisualKeyboard {
     } else {
       this.pressedMidis.delete(midi);
     }
+  }
+
+  /**
+   * フレーズ達成・曲クリア・虹色コンボ時の「鍵盤レインボーウェーブ」演出！
+   */
+  celebrate() {
+    const sorted = [...this.keyElements.entries()].sort((a, b) => a[0] - b[0]);
+    sorted.forEach(([, el], idx) => {
+      setTimeout(() => {
+        el.classList.add('is-celebrate');
+        setTimeout(() => el.classList.remove('is-celebrate'), 360);
+      }, idx * 28);
+    });
   }
 
   /**

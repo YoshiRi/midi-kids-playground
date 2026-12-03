@@ -1430,19 +1430,32 @@ body.is-maximized .stage-shell {
 }
 
 .white-key.is-pressed {
-  background: linear-gradient(180deg, var(--note-color-light) 0%, var(--note-color) 100%);
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #8a90b0, 0 0 18px var(--note-color);
+  background: linear-gradient(180deg, #ffffff 0%, var(--note-color-light) 28%, var(--note-color) 100%);
+  transform: translateY(4px) scale(0.985);
+  box-shadow: 0 1px 0 #8a90b0, 0 0 26px var(--note-color), inset 0 0 14px rgba(255, 255, 255, 0.7);
+  z-index: 2;
 }
 
 .white-key.is-pressed-ghost {
-  background: linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--note-color) 45%, white) 100%);
+  background: linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--note-color) 65%, white) 100%);
+  box-shadow: 0 2px 0 var(--note-color), 0 0 18px var(--note-color);
 }
 
 .white-key.is-hint {
-  background: linear-gradient(180deg, #fffdf0 0%, color-mix(in srgb, var(--note-color) 42%, white) 100%);
-  box-shadow: 0 4px 0 var(--note-color), 0 0 18px var(--note-color);
-  animation: keyHintPulse 0.9s ease-in-out infinite;
+  background: linear-gradient(180deg, #ffffff 0%, color-mix(in srgb, var(--note-color) 55%, white) 58%, var(--note-color) 100%);
+  box-shadow:
+    0 5px 0 var(--note-color),
+    0 0 26px var(--note-color),
+    inset 0 0 0 3px #ffffff;
+  z-index: 2;
+  animation: keyHintPulse 0.75s ease-in-out infinite;
+}
+
+.white-key.is-celebrate {
+  background: linear-gradient(180deg, #fffdf0 0%, var(--note-color-light) 45%, var(--note-color) 100%);
+  box-shadow: 0 0 28px var(--note-color), inset 0 0 12px #ffffff;
+  transform: translateY(-3px);
+  z-index: 2;
 }
 
 .black-key {
@@ -1463,34 +1476,66 @@ body.is-maximized .stage-shell {
 
 .black-key.is-pressed {
   background: linear-gradient(180deg, var(--note-color-light) 0%, var(--note-color) 100%);
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #090a14, 0 0 16px var(--note-color);
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #090a14, 0 0 24px var(--note-color), inset 0 0 10px rgba(255, 255, 255, 0.6);
+  z-index: 4;
 }
 
 .black-key.is-hint {
-  box-shadow: 0 0 0 3px var(--note-color-light), 0 0 18px var(--note-color);
-  animation: keyHintPulse 0.9s ease-in-out infinite;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--note-color) 75%, #232645) 0%, var(--note-color) 100%);
+  box-shadow: 0 0 0 3px #ffffff, 0 0 24px var(--note-color);
+  z-index: 4;
+  animation: keyHintPulse 0.75s ease-in-out infinite;
+}
+
+.black-key.is-celebrate {
+  background: linear-gradient(180deg, var(--note-color-light) 0%, var(--note-color) 100%);
+  box-shadow: 0 0 22px var(--note-color);
+  transform: translateY(-2px);
 }
 
 @keyframes keyHintPulse {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.16); }
+  0%, 100% { filter: brightness(1.02); transform: translateY(0); }
+  50% { filter: brightness(1.22); transform: translateY(-2px); }
+}
+
+.key-hint-ring {
+  display: none;
+  position: absolute;
+  top: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 12px var(--note-color);
+  pointer-events: none;
+  animation: hintRingExpand 0.9s ease-out infinite;
+}
+
+.piano-key.is-hint .key-hint-ring {
+  display: block;
+}
+
+@keyframes hintRingExpand {
+  0% { transform: scale(0.55); opacity: 0.95; }
+  100% { transform: scale(1.65); opacity: 0; }
 }
 
 .key-hint-dot {
   display: none;
   position: absolute;
   top: 8px;
-  font-size: 1.15rem;
-  color: var(--note-color);
-  text-shadow: 0 0 8px #ffffff;
-  animation: starBounce 0.65s ease-in-out infinite alternate;
+  font-size: 1.55rem;
+  color: #fff6a8;
+  text-shadow: 0 0 10px var(--note-color), 0 2px 6px rgba(0, 0, 0, 0.55);
+  animation: starBounce 0.52s ease-in-out infinite alternate;
+  z-index: 2;
 }
 
 .black-key .key-hint-dot {
-  top: 6px;
-  font-size: 0.95rem;
-  color: #ffde7d;
+  top: 5px;
+  font-size: 1.15rem;
+  color: #fff6a8;
 }
 
 .piano-key.is-hint .key-hint-dot {
@@ -1499,7 +1544,37 @@ body.is-maximized .stage-shell {
 
 @keyframes starBounce {
   from { transform: translateY(0) scale(1); }
-  to { transform: translateY(-4px) scale(1.2); }
+  to { transform: translateY(-6px) scale(1.32); }
+}
+
+.key-spark {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  font-size: 1.25rem;
+  pointer-events: none;
+  z-index: 10;
+  animation: keySparkFly 0.5s ease-out forwards;
+}
+
+@keyframes keySparkFly {
+  0% { transform: translate(-50%, 0) scale(0.7); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--spark-dx, 0px)), -44px) scale(1.35); opacity: 0; }
+}
+
+/* Star Quest FX Overlay Canvas */
+.quest-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.quest-stage > *:not(.quest-fx-canvas) {
+  position: relative;
+  z-index: 7;
 }
 
 .key-color-pill {

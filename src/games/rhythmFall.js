@@ -40,6 +40,7 @@ export const rhythmFallGame = {
     let waitingNoteId = null;
 
     const bursts = [];
+    const shockwaves = [];
     const popups = [];
     const confetti = [];
 
@@ -197,6 +198,7 @@ export const rhythmFallGame = {
       state = 'finished';
       ctx.setHintKeys([]);
       ctx.audio.playSfx('clear');
+      ctx.keyboard.celebrate();
 
       const ratio = notes.length > 0 ? hitCount / notes.length : 1;
       const stars = ratio >= 0.9 ? '⭐⭐⭐' : ratio >= 0.6 ? '⭐⭐' : '⭐';
@@ -206,15 +208,15 @@ export const rhythmFallGame = {
       overlayEl.classList.remove('is-hidden');
 
       const colors = ['#ff595e', '#ff924c', '#ffca3a', '#8ac926', '#1982c4', '#ff66b3'];
-      for (let i = 0; i < 65; i++) {
+      for (let i = 0; i < 90; i++) {
         confetti.push({
           x: Math.random() * width,
-          y: -20 - Math.random() * 140,
-          vx: (Math.random() - 0.5) * 2.5,
-          vy: 1.8 + Math.random() * 2.8,
-          size: 6 + Math.random() * 6,
+          y: -20 - Math.random() * 160,
+          vx: (Math.random() - 0.5) * 2.8,
+          vy: 2.0 + Math.random() * 3.0,
+          size: 7 + Math.random() * 6,
           rot: Math.random() * Math.PI * 2,
-          vrot: (Math.random() - 0.5) * 0.16,
+          vrot: (Math.random() - 0.5) * 0.18,
           color: colors[i % colors.length],
         });
       }
@@ -235,28 +237,41 @@ export const rhythmFallGame = {
       }
     };
 
-    const spawnHitEffect = (x, y, color, label) => {
-      for (let i = 0; i < 18; i++) {
-        const a = (Math.PI * 2 * i) / 18;
-        const sp = 2 + Math.random() * 3.5;
+    const spawnHitEffect = (x, y, color, label, isMilestone = false) => {
+      const count = isMilestone ? 32 : 22;
+      for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
+        const sp = (isMilestone ? 2.6 : 2.0) + Math.random() * 4.2;
         bursts.push({
           x,
           y,
           vx: Math.cos(a) * sp,
-          vy: Math.sin(a) * sp - 1,
-          size: 3 + Math.random() * 3.5,
+          vy: Math.sin(a) * sp - 1.2,
+          size: 4 + Math.random() * 4.5,
           color: i % 3 === 0 ? '#ffffff' : color,
+          star: i % 2 === 0,
           alpha: 1,
         });
       }
+      shockwaves.push({
+        x,
+        y,
+        r: 14,
+        maxR: isMilestone ? 130 : 76,
+        color,
+        alpha: 0.95,
+      });
       popups.push({
         x,
-        y: y - 16,
-        vy: -1.4,
+        y: y - 18,
+        vy: -1.5,
         text: label,
         color,
+        size: isMilestone ? 28 : 22,
         alpha: 1,
       });
+      if (bursts.length > 200) bursts.splice(0, bursts.length - 200);
+      if (shockwaves.length > 18) shockwaves.splice(0, shockwaves.length - 18);
     };
 
     songBtns.forEach((btn) => {
@@ -415,12 +430,30 @@ export const rhythmFallGame = {
         c.restore();
       }
 
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.r += (sw.maxR - sw.r) * 0.16 + 2;
+        sw.alpha -= 0.036;
+        if (sw.alpha <= 0) {
+          shockwaves.splice(i, 1);
+          continue;
+        }
+        c.save();
+        c.globalAlpha = sw.alpha;
+        c.strokeStyle = sw.color;
+        c.lineWidth = 4;
+        c.beginPath();
+        c.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        c.stroke();
+        c.restore();
+      }
+
       for (let i = bursts.length - 1; i >= 0; i--) {
         const b = bursts[i];
         b.x += b.vx;
         b.y += b.vy;
         b.vy += 0.1;
-        b.alpha -= 0.03;
+        b.alpha -= 0.028;
         if (b.alpha <= 0) {
           bursts.splice(i, 1);
           continue;
@@ -428,23 +461,36 @@ export const rhythmFallGame = {
         c.save();
         c.globalAlpha = b.alpha;
         c.fillStyle = b.color;
-        c.beginPath();
-        c.arc(b.x, b.y, b.size, 0, Math.PI * 2);
-        c.fill();
+        if (b.star) {
+          c.beginPath();
+          for (let k = 0; k < 5; k++) {
+            const ang = (k * 4 * Math.PI) / 5 - Math.PI / 2;
+            const px = b.x + Math.cos(ang) * b.size * 1.35;
+            const py = b.y + Math.sin(ang) * b.size * 1.35;
+            if (k === 0) c.moveTo(px, py);
+            else c.lineTo(px, py);
+          }
+          c.closePath();
+          c.fill();
+        } else {
+          c.beginPath();
+          c.arc(b.x, b.y, b.size, 0, Math.PI * 2);
+          c.fill();
+        }
         c.restore();
       }
 
       for (let i = popups.length - 1; i >= 0; i--) {
         const p = popups[i];
         p.y += p.vy;
-        p.alpha -= 0.025;
+        p.alpha -= 0.024;
         if (p.alpha <= 0) {
           popups.splice(i, 1);
           continue;
         }
         c.save();
         c.globalAlpha = p.alpha;
-        c.font = '800 22px "Hiragino Maru Gothic ProN", sans-serif';
+        c.font = `800 ${p.size || 22}px "Hiragino Maru Gothic ProN", sans-serif`;
         c.textAlign = 'center';
         c.textBaseline = 'middle';
         c.lineWidth = 4;
@@ -495,8 +541,21 @@ export const rhythmFallGame = {
             scoreEl.textContent = String(score);
             comboEl.textContent = String(combo);
 
+            const isMilestone = combo > 0 && combo % 7 === 0;
             const x = ctx.keyboard.getKeyNormalizedX(nextPending.midi) * width;
-            spawnHitEffect(x, hitY, nextPending.info.color, combo >= 5 ? 'すごい！✨' : 'やったね！');
+            spawnHitEffect(
+              x,
+              hitY,
+              nextPending.info.color,
+              isMilestone ? `🔥 ${combo}コンボ!!✨` : combo >= 5 ? 'すごい！✨' : 'やったね！',
+              isMilestone
+            );
+            if (isMilestone) {
+              ctx.audio.playSfx('phraseClear');
+              ctx.keyboard.celebrate();
+            } else {
+              ctx.audio.playSfx('sparkle');
+            }
             syncHintKey();
           }
           return;
@@ -519,12 +578,25 @@ export const rhythmFallGame = {
         maxCombo = Math.max(maxCombo, combo);
 
         const isPerfect = diff <= 0.28;
+        const isMilestone = combo > 0 && combo % 5 === 0;
         score += (isPerfect ? 150 : 100) + Math.min(combo * 10, 100);
         scoreEl.textContent = String(score);
         comboEl.textContent = String(combo);
 
         const x = ctx.keyboard.getKeyNormalizedX(target.midi) * width;
-        spawnHitEffect(x, hitY, target.info.color, isPerfect ? 'PERFECT!!✨' : 'GOOD!🌟');
+        spawnHitEffect(
+          x,
+          hitY,
+          target.info.color,
+          isMilestone ? `🔥 ${combo}コンボ!!✨` : isPerfect ? 'PERFECT!!✨' : 'GOOD!🌟',
+          isMilestone
+        );
+        if (isMilestone) {
+          ctx.audio.playSfx('combo');
+          ctx.keyboard.celebrate();
+        } else if (isPerfect) {
+          ctx.audio.playSfx('sparkle');
+        }
         syncHintKey();
       },
 
