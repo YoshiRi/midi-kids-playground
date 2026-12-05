@@ -440,7 +440,7 @@ export const progressionLabGame = {
       progBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.lprog === progId));
       selectedStepIdx = 0;
       renderLearnView();
-      ctx.audio.playSfx('sparkle');
+      playSingleChord(getCurrentChords()[0]);
     });
 
     const syncMode = () => {
@@ -504,6 +504,7 @@ export const progressionLabGame = {
       progBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.lprog === progId));
       selectedStepIdx = 0;
       renderLearnView();
+      playSingleChord(getCurrentChords()[0]);
     });
 
     nextProgBtn.addEventListener('click', () => {
@@ -514,6 +515,7 @@ export const progressionLabGame = {
         progBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.lprog === progId));
         selectedStepIdx = 0;
         renderLearnView();
+        playSingleChord(getCurrentChords()[0]);
       } else {
         startQuizRound({ autoPlay: true });
       }

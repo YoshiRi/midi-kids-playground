@@ -615,7 +615,7 @@ export const chordTrainerGame = {
       progBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.prog === progId));
       updateModeUI();
       showFeedback(`🎲 ${next.title}`, 'good');
-      ctx.audio.playSfx('sparkle');
+      playTarget({ arpeggio: false, withReference: false });
     });
 
     modeBtns.forEach((btn) => {
@@ -691,6 +691,7 @@ export const chordTrainerGame = {
       if (mode === 'progression') {
         stepIdx = (stepIdx + 1) % chords.length;
         pickNextQuestion({ autoPlay: false });
+        playTarget({ arpeggio: false, withReference: false });
       } else {
         pickNextQuestion({ autoPlay: true });
       }
