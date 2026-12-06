@@ -2,17 +2,18 @@ import {
   ChordInputCollector,
   HARMONIC_FUNCTIONS,
   KEYS,
-  PROGRESSIONS,
+  PROGRESSION_LEVELS,
   getProgressionById,
+  getProgressionsByLevel,
   getRandomProgression,
   resolveProgression,
 } from '../data/chords.js';
 
 /**
  * ミニゲーム6（大人向け）: コード進行パターン学習（図鑑＆聴き当てクイズ）
- * - 📖 パターン図鑑: 8種の定番コード進行を「和声機能(T/SD/D)＋解説＋ベース付き自動試聴＋同時押し/階段試奏」で学ぶ
- * - 👂 進行聴き当てクイズ: ランダム再生される進行を聴いて、どのパターン（王道/小室/丸サ/2-5-1等）か当てる
- * - UIルール準拠: 3層構造・ステージ100%全面・設定は右上ポップオーバー集約
+ * - 「🌱 ふつう（定番）」と「🔥 マニアック（上級テンション）」「✨ ぜんぶ」をワンタップ切替
+ * - 📖 パターン図鑑: 和声機能(T/SD/D)＋解説＋ベース付き自動試聴＋同時押し/階段試奏
+ * - 👂 進行聴き当てクイズ: 選択したレベル内から4択出題
  */
 
 const LAB_MODES = [
@@ -24,15 +25,16 @@ export const progressionLabGame = {
   id: 'progression-lab',
   category: 'adult',
   title: 'コード進行パターン学習',
-  subtitle: '定番8進行の響き・機能(T/SD/D)を学び聴き当てる',
+  subtitle: 'ふつう定番＆マニアック上級進行を学び聴き当てる',
   ageLabel: 'オトナ学習',
   icon: '🎼',
   accentColor: '#ff924c',
 
   mount(ctx) {
     let mode = 'learn'; // 'learn' | 'quiz'
+    let progLevel = 'basic'; // 'basic' | 'advanced' | 'all'
     let keyId = 'C';
-    let progId = PROGRESSIONS[0].id;
+    let progId = getProgressionsByLevel(progLevel)[0].id;
     let selectedStepIdx = 0;
 
     let isPlayingLoop = false;
@@ -40,16 +42,19 @@ export const progressionLabGame = {
     let activeChordCancels = [];
     let playingStepIdx = -1;
 
-    // クイズ状態
-    let quizTargetProg = PROGRESSIONS[0];
+    let quizTargetProg = getProgressionsByLevel(progLevel)[0];
     let quizOptions = [];
     let quizRevealed = false;
     let quizScore = 0;
     let quizCombo = 0;
     let nextTimer = null;
 
-    // 同時押し＆階段（アルペジオ）試奏マッチャー
     const collector = new ChordInputCollector({ windowMs: 3000, resetOnWrong: false });
+
+    const getLevelMeta = () =>
+      PROGRESSION_LEVELS.find((l) => l.id === progLevel) || PROGRESSION_LEVELS[0];
+
+    const getPool = () => getProgressionsByLevel(progLevel);
 
     const stopPlayback = () => {
       isPlayingLoop = false;
@@ -66,7 +71,10 @@ export const progressionLabGame = {
       <div class="game-stage-root game-proglab">
         <div class="stage-hud-top">
           <div class="hud-group">
-            <span class="hud-chip js-hud-primary">📖 1 / ${PROGRESSIONS.length}</span>
+            <span class="hud-chip js-hud-primary">📖 1 / ${getPool().length}</span>
+            <button type="button" class="hud-chip hud-chip-btn js-level-chip" title="ふつう / マニアック / ぜんぶ切替">
+              ${getLevelMeta().label}
+            </button>
             <span class="hud-chip hud-chip-combo js-hud-combo is-hidden">🔥 <span class="js-combo">0</span></span>
             <span class="hud-chip js-key-badge">Key: C</span>
           </div>
@@ -89,6 +97,14 @@ export const progressionLabGame = {
               </div>
 
               <div class="popover-divider"></div>
+              <div class="popover-title">進行のレベル（ふつう / マニアック）</div>
+              <div class="popover-segmented">
+                ${PROGRESSION_LEVELS.map(
+                  (lv) => `<button type="button" class="seg-btn ${lv.id === progLevel ? 'is-active' : ''}" data-llevel="${lv.id}">${lv.label}</button>`
+                ).join('')}
+              </div>
+
+              <div class="popover-divider"></div>
               <div class="popover-title">キー（移調）</div>
               <div class="popover-grid-keys">
                 ${KEYS.map(
@@ -98,17 +114,8 @@ export const progressionLabGame = {
 
               <div class="js-learn-prog-list">
                 <div class="popover-divider"></div>
-                <div class="popover-title">進行パターンを選ぶ</div>
-                <div class="popover-list">
-                  ${PROGRESSIONS.map(
-                    (p) => `
-                      <button type="button" class="popover-item ${p.id === progId ? 'is-active' : ''}" data-lprog="${p.id}">
-                        <span class="popover-item-main">${p.title}</span>
-                        <span class="popover-item-sub">${p.mood}</span>
-                      </button>
-                    `
-                  ).join('')}
-                </div>
+                <div class="popover-title">進行パターンを選ぶ (<span class="js-pool-count">0</span>)</div>
+                <div class="popover-list js-prog-list"></div>
               </div>
             </div>
           </div>
@@ -142,6 +149,7 @@ export const progressionLabGame = {
     `;
 
     const hudPrimary = ctx.container.querySelector('.js-hud-primary');
+    const levelChipBtn = ctx.container.querySelector('.js-level-chip');
     const hudCombo = ctx.container.querySelector('.js-hud-combo');
     const comboEl = ctx.container.querySelector('.js-combo');
     const keyBadgeEl = ctx.container.querySelector('.js-key-badge');
@@ -149,9 +157,11 @@ export const progressionLabGame = {
     const optSummary = ctx.container.querySelector('.js-opt-summary');
     const optPopover = ctx.container.querySelector('.js-opt-popover');
     const learnProgList = ctx.container.querySelector('.js-learn-prog-list');
+    const progListEl = ctx.container.querySelector('.js-prog-list');
+    const poolCountEl = ctx.container.querySelector('.js-pool-count');
     const modeBtns = ctx.container.querySelectorAll('[data-lmode]');
+    const levelBtns = ctx.container.querySelectorAll('[data-llevel]');
     const keyBtns = ctx.container.querySelectorAll('[data-lkey]');
-    const progBtns = ctx.container.querySelectorAll('[data-lprog]');
 
     const progTitleEl = ctx.container.querySelector('.js-prog-title');
     const progMoodEl = ctx.container.querySelector('.js-prog-mood');
@@ -190,6 +200,32 @@ export const progressionLabGame = {
     };
 
     const getCurrentChords = () => resolveProgression(mode === 'learn' ? progId : quizTargetProg.id, keyId);
+
+    const renderProgList = () => {
+      const pool = getPool();
+      poolCountEl.textContent = String(pool.length);
+      progListEl.innerHTML = pool
+        .map(
+          (p) => `
+            <button type="button" class="popover-item ${p.id === progId ? 'is-active' : ''}" data-lprog="${p.id}">
+              <span class="popover-item-main">${p.title}</span>
+              <span class="popover-item-sub">${p.mood}</span>
+            </button>
+          `
+        )
+        .join('');
+      progListEl.querySelectorAll('[data-lprog]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          progId = btn.dataset.lprog;
+          selectedStepIdx = 0;
+          stopPlayback();
+          renderProgList();
+          renderLearnView();
+          playSingleChord(getCurrentChords()[0]);
+          closePopover();
+        });
+      });
+    };
 
     function highlightPlayingBlock() {
       blocksEl.querySelectorAll('.proglab-block').forEach((el, idx) => {
@@ -269,13 +305,18 @@ export const progressionLabGame = {
     };
 
     const renderLearnView = () => {
+      const pool = getPool();
+      if (!pool.some((p) => p.id === progId)) {
+        progId = pool[0].id;
+      }
       const prog = getProgressionById(progId);
-      const progIndex = PROGRESSIONS.findIndex((p) => p.id === prog.id);
+      const progIndex = pool.findIndex((p) => p.id === prog.id);
       const chords = resolveProgression(prog.id, keyId);
       selectedStepIdx = Math.min(selectedStepIdx, chords.length - 1);
       collector.reset();
 
-      hudPrimary.textContent = `📖 ${progIndex + 1} / ${PROGRESSIONS.length}`;
+      hudPrimary.textContent = `📖 ${progIndex + 1} / ${pool.length}`;
+      levelChipBtn.textContent = getLevelMeta().label;
       hudCombo.classList.add('is-hidden');
       keyBadgeEl.textContent = `Key: ${keyId}`;
 
@@ -323,6 +364,7 @@ export const progressionLabGame = {
       playBtn.textContent = '▶ 進行を聴く';
 
       ctx.setHintKeys(chords[selectedStepIdx].voicing, { ignoreOctave: true });
+      renderProgList();
       renderSelectedTones();
     };
 
@@ -332,11 +374,8 @@ export const progressionLabGame = {
       quizRevealed = false;
       feedbackEl.className = 'quest-feedback';
 
-      const pool = PROGRESSIONS;
-      let chosen = pool[Math.floor(Math.random() * pool.length)];
-      if (quizTargetProg && chosen.id === quizTargetProg.id && pool.length > 1) {
-        chosen = pool[(pool.indexOf(chosen) + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length];
-      }
+      const pool = getPool();
+      const chosen = getRandomProgression(quizTargetProg?.id || '', { level: progLevel });
       quizTargetProg = chosen;
 
       const others = pool.filter((p) => p.id !== chosen.id).sort(() => Math.random() - 0.5).slice(0, 3);
@@ -351,6 +390,7 @@ export const progressionLabGame = {
     const renderQuizView = () => {
       const chords = resolveProgression(quizTargetProg.id, keyId);
       hudPrimary.textContent = `🎯 ${quizScore}`;
+      levelChipBtn.textContent = getLevelMeta().label;
       hudCombo.classList.remove('is-hidden');
       comboEl.textContent = String(quizCombo);
       keyBadgeEl.textContent = `Key: ${keyId}`;
@@ -361,7 +401,7 @@ export const progressionLabGame = {
         progMoodEl.classList.remove('is-hidden');
         progTheoryEl.textContent = quizTargetProg.theory;
       } else {
-        progTitleEl.textContent = '🎧 いま流れた進行パターンはどれ？';
+        progTitleEl.textContent = `🎧 いま流れた進行はどれ？ (${getLevelMeta().label})`;
         progMoodEl.classList.add('is-hidden');
         progTheoryEl.textContent = 'コードの流れ・ベースの動き・切なさや明るさに注目して4択から選ぼう！';
       }
@@ -432,16 +472,24 @@ export const progressionLabGame = {
       highlightPlayingBlock();
     };
 
-    randProgBtn.addEventListener('click', () => {
-      if (mode !== 'learn') return;
+    const applyLevel = (newLevel, { autoPlay = false } = {}) => {
+      progLevel = newLevel;
+      levelBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.llevel === progLevel));
+      levelChipBtn.textContent = getLevelMeta().label;
       stopPlayback();
-      const next = getRandomProgression(progId);
-      progId = next.id;
-      progBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.lprog === progId));
-      selectedStepIdx = 0;
-      renderLearnView();
-      playSingleChord(getCurrentChords()[0]);
-    });
+      const pool = getPool();
+      if (!pool.some((p) => p.id === progId)) {
+        progId = pool[0].id;
+        selectedStepIdx = 0;
+      }
+      renderProgList();
+      if (mode === 'learn') {
+        renderLearnView();
+        if (autoPlay) playSingleChord(getCurrentChords()[0]);
+      } else {
+        startQuizRound({ autoPlay });
+      }
+    };
 
     const syncMode = () => {
       stopPlayback();
@@ -457,6 +505,20 @@ export const progressionLabGame = {
         startQuizRound({ autoPlay: false });
       }
     };
+
+    levelChipBtn.addEventListener('click', () => {
+      ctx.audio.unlock();
+      const idx = PROGRESSION_LEVELS.findIndex((l) => l.id === progLevel);
+      const nextLv = PROGRESSION_LEVELS[(idx + 1) % PROGRESSION_LEVELS.length].id;
+      applyLevel(nextLv, { autoPlay: true });
+    });
+
+    levelBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        ctx.audio.unlock();
+        applyLevel(btn.dataset.llevel, { autoPlay: true });
+      });
+    });
 
     modeBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -480,28 +542,27 @@ export const progressionLabGame = {
       });
     });
 
-    progBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        progId = btn.dataset.lprog;
-        progBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
-        selectedStepIdx = 0;
-        stopPlayback();
-        renderLearnView();
-        closePopover();
-      });
-    });
-
     playBtn.addEventListener('click', () => {
       if (isPlayingLoop) stopPlayback();
       else playFullProgression();
     });
 
+    randProgBtn.addEventListener('click', () => {
+      if (mode !== 'learn') return;
+      stopPlayback();
+      const next = getRandomProgression(progId, { level: progLevel });
+      progId = next.id;
+      selectedStepIdx = 0;
+      renderLearnView();
+      playSingleChord(getCurrentChords()[0]);
+    });
+
     prevProgBtn.addEventListener('click', () => {
       if (mode !== 'learn') return;
       stopPlayback();
-      const idx = PROGRESSIONS.findIndex((p) => p.id === progId);
-      progId = PROGRESSIONS[(idx - 1 + PROGRESSIONS.length) % PROGRESSIONS.length].id;
-      progBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.lprog === progId));
+      const pool = getPool();
+      const idx = pool.findIndex((p) => p.id === progId);
+      progId = pool[(idx - 1 + pool.length) % pool.length].id;
       selectedStepIdx = 0;
       renderLearnView();
       playSingleChord(getCurrentChords()[0]);
@@ -510,9 +571,9 @@ export const progressionLabGame = {
     nextProgBtn.addEventListener('click', () => {
       stopPlayback();
       if (mode === 'learn') {
-        const idx = PROGRESSIONS.findIndex((p) => p.id === progId);
-        progId = PROGRESSIONS[(idx + 1) % PROGRESSIONS.length].id;
-        progBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.lprog === progId));
+        const pool = getPool();
+        const idx = pool.findIndex((p) => p.id === progId);
+        progId = pool[(idx + 1) % pool.length].id;
         selectedStepIdx = 0;
         renderLearnView();
         playSingleChord(getCurrentChords()[0]);

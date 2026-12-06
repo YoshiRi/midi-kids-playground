@@ -15,12 +15,14 @@ import {
 } from '../src/core/storage.js';
 import {
   PROGRESSIONS,
+  PROGRESSION_LEVELS,
   KEYS,
   TENSION_DEGREES,
   ChordInputCollector,
   buildChord,
   buildTensionChallenge,
   detectChord,
+  getProgressionsByLevel,
   getRandomProgression,
   resolveProgression,
   evaluateChordMatch,
@@ -170,10 +172,26 @@ test('chords.js: コード生成・移調・転回形判定・全進行の整合
   assert.equal(buildChord(7, '9sus4').symbol, 'G9sus4');
   assert.equal(buildChord(5, 'maj7s11').symbol, 'Fmaj7(#11)');
 
-  // 上級進行を含む全24進行 × 全キーでエラーなく展開でき、ガイドメロディ生成も整合すること
+  // 上級進行を含む全24進行のレベル分類（ふつう / マニアック / ぜんぶ）とランダム選出
   assert.ok(PROGRESSIONS.length >= 24);
+  assert.deepEqual(
+    PROGRESSION_LEVELS.map((l) => l.id),
+    ['basic', 'advanced', 'all']
+  );
+  const basicPool = getProgressionsByLevel('basic');
+  const advPool = getProgressionsByLevel('advanced');
+  const allPool = getProgressionsByLevel('all');
+  assert.ok(basicPool.length >= 13);
+  assert.ok(advPool.length >= 11);
+  assert.equal(basicPool.every((p) => p.level !== 'advanced'), true);
+  assert.equal(advPool.every((p) => p.level === 'advanced'), true);
+  assert.equal(basicPool.length + advPool.length, PROGRESSIONS.length);
+  assert.equal(allPool.length, PROGRESSIONS.length);
+
   const randNext = getRandomProgression(PROGRESSIONS[0].id);
   assert.notEqual(randNext.id, PROGRESSIONS[0].id);
+  const randBasic = getRandomProgression('', { level: 'basic' });
+  assert.notEqual(randBasic.level, 'advanced');
   const randAdv = getRandomProgression('', { level: 'advanced' });
   assert.equal(randAdv.level, 'advanced');
   for (const p of PROGRESSIONS) {

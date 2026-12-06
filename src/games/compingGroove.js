@@ -1,10 +1,11 @@
 import { getNoteInfo } from '../core/notes.js';
 import {
   KEYS,
-  PROGRESSIONS,
+  PROGRESSION_LEVELS,
   evaluateChordMatch,
   generateProgressionMelodies,
   getProgressionById,
+  getProgressionsByLevel,
   getRandomProgression,
   getScalePitchClasses,
   resolveProgression,
@@ -14,6 +15,7 @@ import {
  * ミニゲーム5（大人向け）: 伴奏リズム・グルーヴ＆セッション練習
  * - 「🎹 伴奏を弾く」: ドラム＋ベース＋自動ガイドメロディに合わせてコードを刻む
  * - 「🎷 メロディを弾く」: ドラム＋ベース＋自動コード伴奏バックトラックの上でメロディ/アドリブ演奏
+ * - 「🌱 ふつう」と「🔥 マニアック」「✨ ぜんぶ」のレベル切替に対応
  * - UIルール準拠: Canvas全面表示＋四隅フローティングHUD＆設定ポップオーバー
  */
 
@@ -98,7 +100,8 @@ export const compingGrooveGame = {
 
   mount(ctx) {
     let role = 'comping'; // 'comping' (自分が伴奏) | 'melody' (自分がメロディ)
-    let progId = PROGRESSIONS[0].id;
+    let progLevel = 'basic'; // 'basic' | 'advanced' | 'all'
+    let progId = getProgressionsByLevel(progLevel)[0].id;
     let keyId = 'C';
     let patternId = GROOVE_PATTERNS[1].id;
     let bpm = 90;
@@ -133,6 +136,9 @@ export const compingGrooveGame = {
     const recentChordBuffer = [];
     const pressedNotes = new Set();
 
+    const getLevelMeta = () =>
+      PROGRESSION_LEVELS.find((l) => l.id === progLevel) || PROGRESSION_LEVELS[0];
+
     const cancelBackingChords = () => {
       activeBackingCancels.forEach((fn) => fn());
       activeBackingCancels = [];
@@ -147,6 +153,9 @@ export const compingGrooveGame = {
             <span class="hud-chip js-stat-main">🎯 <span class="js-acc">--%</span></span>
             <span class="hud-chip hud-chip-combo js-stat-sub">🔥 <span class="js-combo">0</span></span>
             <span class="hud-chip js-bpm-chip">♩=${bpm}</span>
+            <button type="button" class="hud-chip hud-chip-btn js-level-chip" title="ふつう / マニアック / ぜんぶ切替">
+              ${getLevelMeta().label}
+            </button>
           </div>
 
           <div class="hud-group hud-popover-anchor">
@@ -214,16 +223,16 @@ export const compingGrooveGame = {
               </div>
 
               <div class="popover-divider"></div>
-              <div class="popover-title">コード進行</div>
-              <div class="popover-list">
-                ${PROGRESSIONS.map(
-                  (p) => `
-                    <button type="button" class="popover-item ${p.id === progId ? 'is-active' : ''}" data-gprog="${p.id}">
-                      <span>${p.title}</span>
-                    </button>
-                  `
+              <div class="popover-title">進行のレベル（ふつう / マニアック）</div>
+              <div class="popover-segmented">
+                ${PROGRESSION_LEVELS.map(
+                  (lv) => `<button type="button" class="seg-btn ${lv.id === progLevel ? 'is-active' : ''}" data-glevel="${lv.id}">${lv.label}</button>`
                 ).join('')}
               </div>
+
+              <div class="popover-divider"></div>
+              <div class="popover-title">コード進行 (<span class="js-pool-count">0</span>)</div>
+              <div class="popover-list js-prog-list"></div>
 
               <div class="popover-divider"></div>
               <div class="popover-segmented">
@@ -243,12 +252,15 @@ export const compingGrooveGame = {
     const statMainEl = ctx.container.querySelector('.js-stat-main');
     const statSubEl = ctx.container.querySelector('.js-stat-sub');
     const bpmChipEl = ctx.container.querySelector('.js-bpm-chip');
+    const levelChipBtn = ctx.container.querySelector('.js-level-chip');
     const playToggleBtn = ctx.container.querySelector('.js-play-toggle');
     const optToggle = ctx.container.querySelector('.js-opt-toggle');
     const roleChipEl = ctx.container.querySelector('.js-role-chip');
     const optPopover = ctx.container.querySelector('.js-opt-popover');
     const compingOptsEl = ctx.container.querySelector('.js-comping-opts');
     const melodyOptsEl = ctx.container.querySelector('.js-melody-opts');
+    const progListEl = ctx.container.querySelector('.js-prog-list');
+    const poolCountEl = ctx.container.querySelector('.js-pool-count');
 
     const roleBtns = ctx.container.querySelectorAll('[data-role]');
     const melodyToggleBtn = ctx.container.querySelector('.js-melody-toggle');
@@ -257,7 +269,7 @@ export const compingGrooveGame = {
     const patBtns = ctx.container.querySelectorAll('[data-pat]');
     const bpmBtns = ctx.container.querySelectorAll('[data-bpm]');
     const keyBtns = ctx.container.querySelectorAll('[data-gkey]');
-    const progBtns = ctx.container.querySelectorAll('[data-gprog]');
+    const levelBtns = ctx.container.querySelectorAll('[data-glevel]');
     const drumBtns = ctx.container.querySelectorAll('[data-dmode]');
     const bassToggleBtn = ctx.container.querySelector('.js-bass-toggle');
     const guideBtn = ctx.container.querySelector('.js-gguide-toggle');
@@ -304,6 +316,46 @@ export const compingGrooveGame = {
       barMelodies = generateProgressionMelodies(chords, keyId, melodySeed);
       barIdx = barIdx % chords.length;
       syncHintKeys();
+    };
+
+    const renderProgList = () => {
+      const pool = getProgressionsByLevel(progLevel);
+      poolCountEl.textContent = String(pool.length);
+      progListEl.innerHTML = pool
+        .map((p) => {
+          const badge = progLevel === 'all' && p.level === 'advanced' ? '🔥 ' : '';
+          return `
+            <button type="button" class="popover-item ${p.id === progId ? 'is-active' : ''}" data-gprog="${p.id}">
+              <span>${badge}${p.title}</span>
+            </button>
+          `;
+        })
+        .join('');
+
+      progListEl.querySelectorAll('[data-gprog]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          progId = btn.dataset.gprog;
+          barIdx = 0;
+          stepHitDone.clear();
+          rebuildProgression();
+          renderProgList();
+          closePopover();
+        });
+      });
+    };
+
+    const applyProgLevel = (newLevel) => {
+      progLevel = newLevel;
+      levelChipBtn.textContent = getLevelMeta().label;
+      levelBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.glevel === progLevel));
+      const pool = getProgressionsByLevel(progLevel);
+      if (!pool.some((p) => p.id === progId)) {
+        progId = pool[0].id;
+        barIdx = 0;
+        stepHitDone.clear();
+        rebuildProgression();
+      }
+      renderProgList();
     };
 
     const syncHudStats = () => {
@@ -514,25 +566,29 @@ export const compingGrooveGame = {
       });
     });
 
-    progBtns.forEach((btn) => {
+    levelChipBtn.addEventListener('click', () => {
+      ctx.audio.unlock();
+      const order = PROGRESSION_LEVELS.map((l) => l.id);
+      const nextLv = order[(order.indexOf(progLevel) + 1) % order.length];
+      applyProgLevel(nextLv);
+      ctx.audio.playSfx('sparkle');
+    });
+
+    levelBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
-        progId = btn.dataset.gprog;
-        progBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
-        barIdx = 0;
-        rebuildProgression();
-        closePopover();
+        applyProgLevel(btn.dataset.glevel);
       });
     });
 
     const randProgBtn = ctx.container.querySelector('.js-rand-prog');
     randProgBtn?.addEventListener('click', () => {
       ctx.audio.unlock();
-      const next = getRandomProgression(progId);
+      const next = getRandomProgression(progId, { level: progLevel });
       progId = next.id;
-      progBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.gprog === progId));
       barIdx = 0;
       stepHitDone.clear();
       rebuildProgression();
+      renderProgList();
       ctx.audio.playSfx('sparkle');
     });
 
@@ -593,7 +649,7 @@ export const compingGrooveGame = {
 
       const curChord = chords[barIdx % chords.length];
       const checkSet = new Set([...pressedNotes, ...recentChordBuffer.map((x) => x.midi)]);
-      const match = evaluateChordMatch(checkSet, curChord.pitchClasses);
+      const match = evaluateChordMatch(checkSet, curChord.pitchClasses, curChord.optionalPitchClasses);
       const chordGood = match.matched.length >= Math.min(2, curChord.pitchClasses.length) && match.extras.length === 0;
       const chordTag = match.hasAllTargets ? ' 🎹' : chordGood ? ' ♪' : '';
 
@@ -841,6 +897,7 @@ export const compingGrooveGame = {
       rafId = requestAnimationFrame(tick);
     };
 
+    renderProgList();
     syncRoleUI();
     rafId = requestAnimationFrame(tick);
 

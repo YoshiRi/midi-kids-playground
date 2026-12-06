@@ -3,26 +3,27 @@ import {
   ChordInputCollector,
   DIATONIC_DEGREES,
   KEYS,
-  PROGRESSIONS,
+  PROGRESSION_LEVELS,
   TENSION_DEGREES,
   buildChord,
   buildTensionChallenge,
   getKeyById,
   getProgressionById,
+  getProgressionsByLevel,
   getRandomProgression,
   resolveProgression,
 } from '../data/chords.js';
 
 /**
  * ミニゲーム4（大人向け）: コード＆耳コピ道場
- * - 進行ドリル: 定番8進行＋上級フュージョン/ジャズ6進行（宝島風9th/11th/13th/b9/#11/6/9含む・5度省略＆フル両対応）
- * - テンション音当て: 7th / 9th / 11th / 13th (+ b9 / #9 / #11 / b13) を耳＆鍵盤で当てる
- * - 耳コピ（コード種類）: 基本6種 / 上級テンション9種 (maj9, 9, m9, m11, 13, 6/9, m7b5, 7b9, maj7#11) を切替可能
- * - 耳コピ（ディグリー）: キーの I を基準に I〜vi をボタン or 鍵盤（同時/階段OK）で回答
+ * - 進行ドリル: 「🌱 ふつう（定番）」と「🔥 マニアック（上級フュージョン/ジャズ）」を切替可能
+ * - テンション音当て: 7th / 9th / 11th / 13th (+ b9 / #9 / #11 / b13)
+ * - 耳コピ（コード種類）: 基本6種 / 上級テンション9種
+ * - 耳コピ（ディグリー）: キーの I を基準に I〜vi
  */
 
 const TRAIN_MODES = [
-  { id: 'progression', icon: '🎹', label: 'コード進行ドリル', desc: '定番＆上級テンション進行を弾く' },
+  { id: 'progression', icon: '🎹', label: 'コード進行ドリル', desc: 'ふつう定番 / マニアック進行を弾く' },
   { id: 'ear-tension', icon: '🌈', label: 'テンション音当て', desc: '7th / 9th / 11th / 13th を聴き分ける' },
   { id: 'ear-quality', icon: '👂', label: '耳コピ: コード種類', desc: '基本6種 or 上級テンション9種を聴き分け' },
   { id: 'ear-degree',  icon: '🎧', label: '耳コピ: ディグリー', desc: '基準 I から I〜vi を当てる' },
@@ -35,18 +36,19 @@ export const chordTrainerGame = {
   id: 'chord-trainer',
   category: 'adult',
   title: 'コード＆耳コピ道場',
-  subtitle: '進行ドリル(上級フュージョン対応)・テンション当て・耳コピ',
+  subtitle: '進行ドリル(ふつう/マニアック)・テンション当て・耳コピ',
   ageLabel: 'オトナ学習',
   icon: '🎸',
   accentColor: '#9b72ff',
 
   mount(ctx) {
     let mode = 'progression'; // 'progression' | 'ear-tension' | 'ear-quality' | 'ear-degree'
-    let progId = PROGRESSIONS[0].id;
+    let progLevel = 'basic';  // 'basic' | 'advanced' | 'all'
+    let progId = getProgressionsByLevel(progLevel)[0].id;
     let keyId = 'C';
     let showGuide = true;
-    let tensionLevel = 'basic'; // 'basic' | 'jazz'
-    let qualityLevel = 'basic'; // 'basic' | 'advanced'
+    let tensionLevel = 'basic';
+    let qualityLevel = 'basic';
 
     let chords = resolveProgression(progId, keyId);
     let stepIdx = 0;
@@ -68,14 +70,14 @@ export const chordTrainerGame = {
       }
     };
 
+    const getLevelMeta = () =>
+      PROGRESSION_LEVELS.find((l) => l.id === progLevel) || PROGRESSION_LEVELS[0];
+
     const getTensionPool = () =>
       tensionLevel === 'jazz' ? TENSION_DEGREES : TENSION_DEGREES.filter((t) => t.basic);
 
     const getQualityPool = () =>
       qualityLevel === 'advanced' ? QUALITY_QUIZ_ADVANCED : QUALITY_QUIZ_BASIC;
-
-    const basicProgs = PROGRESSIONS.filter((p) => p.level !== 'advanced');
-    const advProgs = PROGRESSIONS.filter((p) => p.level === 'advanced');
 
     ctx.container.innerHTML = `
       <div class="game-stage-root game-chord">
@@ -83,6 +85,9 @@ export const chordTrainerGame = {
           <div class="hud-group">
             <span class="hud-chip">🎯 <span class="js-score">0</span></span>
             <span class="hud-chip hud-chip-combo">🔥 <span class="js-combo">0</span></span>
+            <button type="button" class="hud-chip hud-chip-btn js-level-chip" title="ふつう / マニアック / ぜんぶ切替">
+              ${getLevelMeta().label}
+            </button>
             <span class="hud-chip js-key-badge">Key: C</span>
           </div>
 
@@ -131,29 +136,16 @@ export const chordTrainerGame = {
 
               <div class="js-prog-section">
                 <div class="popover-divider"></div>
-                <div class="popover-title">🔥 上級テンション・フュージョン進行</div>
-                <div class="popover-list">
-                  ${advProgs.map(
-                    (p) => `
-                      <button type="button" class="popover-item ${p.id === progId ? 'is-active' : ''}" data-prog="${p.id}">
-                        <span class="popover-item-main">${p.title}</span>
-                        <span class="popover-item-sub">${p.mood}</span>
-                      </button>
-                    `
+                <div class="popover-title">進行のレベル（ふつう / マニアック）</div>
+                <div class="popover-segmented">
+                  ${PROGRESSION_LEVELS.map(
+                    (lv) => `<button type="button" class="seg-btn ${lv.id === progLevel ? 'is-active' : ''}" data-plevel="${lv.id}">${lv.label}</button>`
                   ).join('')}
                 </div>
 
                 <div class="popover-divider"></div>
-                <div class="popover-title">🌱 定番コード進行</div>
-                <div class="popover-list">
-                  ${basicProgs.map(
-                    (p) => `
-                      <button type="button" class="popover-item ${p.id === progId ? 'is-active' : ''}" data-prog="${p.id}">
-                        <span class="popover-item-main">${p.title}</span>
-                      </button>
-                    `
-                  ).join('')}
-                </div>
+                <div class="popover-title">コード進行 (<span class="js-pool-count">0</span>)</div>
+                <div class="popover-list js-prog-list"></div>
 
                 <div class="popover-divider"></div>
                 <button type="button" class="popover-item is-active js-guide-toggle">
@@ -190,19 +182,22 @@ export const chordTrainerGame = {
 
     const scoreEl = ctx.container.querySelector('.js-score');
     const comboEl = ctx.container.querySelector('.js-combo');
+    const levelChipBtn = ctx.container.querySelector('.js-level-chip');
     const keyBadgeEl = ctx.container.querySelector('.js-key-badge');
     const optToggle = ctx.container.querySelector('.js-opt-toggle');
     const optSummary = ctx.container.querySelector('.js-opt-summary');
     const optPopover = ctx.container.querySelector('.js-opt-popover');
     const progSection = ctx.container.querySelector('.js-prog-section');
+    const progListEl = ctx.container.querySelector('.js-prog-list');
+    const poolCountEl = ctx.container.querySelector('.js-pool-count');
     const tensionSection = ctx.container.querySelector('.js-tension-section');
     const qualitySection = ctx.container.querySelector('.js-quality-section');
     const guideToggleBtn = ctx.container.querySelector('.js-guide-toggle');
     const modeBtns = ctx.container.querySelectorAll('[data-tmode]');
+    const pLevelBtns = ctx.container.querySelectorAll('[data-plevel]');
     const tLevelBtns = ctx.container.querySelectorAll('[data-tlevel]');
     const qLevelBtns = ctx.container.querySelectorAll('[data-qlevel]');
     const keyBtns = ctx.container.querySelectorAll('[data-key]');
-    const progBtns = ctx.container.querySelectorAll('[data-prog]');
 
     const timelineEl = ctx.container.querySelector('.js-timeline');
     const cardEl = ctx.container.querySelector('.js-card');
@@ -298,7 +293,6 @@ export const chordTrainerGame = {
         return;
       }
 
-      // テンションコードはベース音を薄く添えると響きが超クリアに聞こえる
       if (currentTarget.isAdvanced) {
         ctx.audio.playBassNote(36 + currentTarget.rootPc, 900, 0.46);
       }
@@ -306,6 +300,29 @@ export const chordTrainerGame = {
         durationMs: arpeggio ? 820 : 1000,
         arpeggioMs: arpeggio ? 115 : 0,
         velocity: 0.54,
+      });
+    };
+
+    const renderProgList = () => {
+      const pool = getProgressionsByLevel(progLevel);
+      poolCountEl.textContent = String(pool.length);
+      progListEl.innerHTML = pool
+        .map(
+          (p) => `
+            <button type="button" class="popover-item ${p.id === progId ? 'is-active' : ''}" data-prog="${p.id}">
+              <span class="popover-item-main">${p.title}</span>
+              <span class="popover-item-sub">${p.mood}</span>
+            </button>
+          `
+        )
+        .join('');
+      progListEl.querySelectorAll('[data-prog]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          progId = btn.dataset.prog;
+          updateModeUI();
+          playTarget({ arpeggio: false, withReference: false });
+          closePopover();
+        });
       });
     };
 
@@ -581,11 +598,17 @@ export const chordTrainerGame = {
     };
 
     const updateModeUI = () => {
+      const pool = getProgressionsByLevel(progLevel);
+      if (!pool.some((p) => p.id === progId)) {
+        progId = pool[0].id;
+      }
       const m = TRAIN_MODES.find((x) => x.id === mode) || TRAIN_MODES[0];
       optSummary.textContent = mode === 'progression'
         ? getProgressionById(progId).shortTitle
         : `${m.icon} ${m.label}`;
       keyBadgeEl.textContent = `Key: ${keyId}`;
+      levelChipBtn.textContent = getLevelMeta().label;
+      levelChipBtn.classList.toggle('is-hidden', mode !== 'progression');
       progSection.classList.toggle('is-hidden', mode !== 'progression');
       tensionSection.classList.toggle('is-hidden', mode !== 'ear-tension');
       qualitySection.classList.toggle('is-hidden', mode !== 'ear-quality');
@@ -602,17 +625,43 @@ export const chordTrainerGame = {
         playArpBtn.textContent = '🎹 分散で聴く';
       }
 
+      renderProgList();
       chords = resolveProgression(progId, keyId);
       stepIdx = 0;
       renderChoices();
       pickNextQuestion({ autoPlay: false });
     };
 
+    const applyProgLevel = (newLevel, { autoPlay = false } = {}) => {
+      progLevel = newLevel;
+      pLevelBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.plevel === progLevel));
+      const pool = getProgressionsByLevel(progLevel);
+      if (!pool.some((p) => p.id === progId)) {
+        progId = pool[0].id;
+      }
+      updateModeUI();
+      showFeedback(`${getLevelMeta().label}: ${getProgressionById(progId).shortTitle}`, 'good');
+      if (autoPlay) playTarget({ arpeggio: false, withReference: false });
+    };
+
+    levelChipBtn.addEventListener('click', () => {
+      ctx.audio.unlock();
+      const idx = PROGRESSION_LEVELS.findIndex((l) => l.id === progLevel);
+      const nextLv = PROGRESSION_LEVELS[(idx + 1) % PROGRESSION_LEVELS.length].id;
+      applyProgLevel(nextLv, { autoPlay: true });
+    });
+
+    pLevelBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        ctx.audio.unlock();
+        applyProgLevel(btn.dataset.plevel, { autoPlay: true });
+      });
+    });
+
     randProgBtn.addEventListener('click', () => {
       ctx.audio.unlock();
-      const next = getRandomProgression(progId);
+      const next = getRandomProgression(progId, { level: progLevel });
       progId = next.id;
-      progBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.prog === progId));
       updateModeUI();
       showFeedback(`🎲 ${next.title}`, 'good');
       playTarget({ arpeggio: false, withReference: false });
@@ -658,15 +707,6 @@ export const chordTrainerGame = {
         keyId = btn.dataset.key;
         keyBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
         updateModeUI();
-      });
-    });
-
-    progBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        progId = btn.dataset.prog;
-        progBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
-        updateModeUI();
-        closePopover();
       });
     });
 

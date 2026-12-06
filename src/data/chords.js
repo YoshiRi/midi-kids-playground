@@ -681,13 +681,25 @@ export function getProgressionById(progId) {
   return PROGRESSIONS.find((p) => p.id === progId) || PROGRESSIONS[0];
 }
 
+export const PROGRESSION_LEVELS = [
+  { id: 'basic',    label: '🌱 ふつう' },
+  { id: 'advanced', label: '🔥 マニアック' },
+  { id: 'all',      label: '✨ ぜんぶ' },
+];
+
+export function getProgressionsByLevel(level = 'all') {
+  if (level === 'basic') return PROGRESSIONS.filter((p) => p.level !== 'advanced');
+  if (level === 'advanced') return PROGRESSIONS.filter((p) => p.level === 'advanced');
+  return PROGRESSIONS;
+}
+
 /**
  * 現在の進行とは異なるランダムなコード進行を返す
  * @param {string} excludeId
  * @param {{ level?: 'all' | 'basic' | 'advanced' }} opts
  */
 export function getRandomProgression(excludeId = '', { level = 'all' } = {}) {
-  let pool = level === 'all' ? PROGRESSIONS : PROGRESSIONS.filter((p) => p.level === level);
+  let pool = getProgressionsByLevel(level);
   if (pool.length === 0) pool = PROGRESSIONS;
   const filtered = pool.filter((p) => p.id !== excludeId);
   const candidates = filtered.length > 0 ? filtered : pool;
